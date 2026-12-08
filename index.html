@@ -65,6 +65,15 @@ footer{text-align:center;color:var(--mut);font-size:11.5px;padding:10px 0 30px}
 .tw{max-height:none;overflow:visible}th{position:static}.in{border:0}.in span{background:none}.ph{display:block}}
 body.pdfcap .actions,body.pdfcap .noprint,body.pdfcap .toast,body.pdfcap .hint{display:none!important}
 body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
+.noif>.noiv{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.noibadge{display:none;font-size:10.5px;font-weight:700;color:#8a6a00;background:#fff4cc;border:1px solid #ecd27a;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.noiov-on .noibadge{display:inline-block}
+.noiov-on .o.struck{text-decoration:line-through;color:var(--mut);font-weight:500}
+.kpi.noiov-on .v.struck{text-decoration:line-through;color:var(--mut);font-weight:500;font-size:15px}
+.in .xb{display:none;border:0;border-left:1px solid #e2e8f0;background:#fff8e1;color:#8a6a00;font:700 15px Inter,sans-serif;padding:0 8px;cursor:pointer;align-self:stretch}
+.in.ov-on .xb{display:block}.in .xb:hover{background:#ffecb3}
+.in.ov-on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.18)}
+#noiOvRow>.in{flex-shrink:0}#noiov{min-width:0}#noiovBox>span{padding:0 6px}.in .xb{padding:0 6px}
 #hdeal{color:var(--gold);font-weight:600}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:9px;font-weight:600;font-size:13px;opacity:0;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}.toast.on{opacity:1;transform:translateX(-50%)}
 </style></head><body>
 <div class="top"><div class="row">
@@ -77,7 +86,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="kpi"><div class="l">Loan Amount</div><div class="v" id="k_loan">$0</div></div>
 <div class="kpi"><div class="l">LTV (loan / price)</div><div class="v" id="k_ltv">0.00%</div><div class="l" style="margin-top:4px;text-transform:none;letter-spacing:0" id="k_dp">Down payment 0.00%</div></div>
 <div class="kpi"><div class="l">Cap Rate</div><div class="v" id="k_cap">0.00%</div></div>
-<div class="kpi"><div class="l">Yr-1 NOI</div><div class="v" id="k_noi">$0</div></div>
+<div class="kpi" id="kpi_noi"><div class="l">Yr-1 NOI</div><div class="v" id="k_noi">$0</div><div class="noibadge">Using entered NOI</div><div class="v struck" id="k_noicalc" style="display:none"></div></div>
 <div class="kpi"><div class="l">Yr-1 Cash Flow</div><div class="v" id="k_cf">$0</div></div>
 <div class="kpi"><div class="l">Avg Cash-on-Cash</div><div class="v" id="k_coc">0.00%</div></div>
 <div class="kpi"><div class="l">15-Yr Total Return</div><div class="v" id="k_tr">$0</div></div>
@@ -134,7 +143,9 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Vacancy<div class="in"><select id="vacm" class="tg"><option value="pct">% of gross</option><option value="units">vacant units</option></select><input id="vac" inputmode="decimal"></div></div>
 <div class="f" id="vacUnitsHint" style="display:none;color:var(--mut);font-size:12px">Vacant units uses # of Units from Section 1.</div>
 <div class="f">Operating Expenses<div class="in"><span>$</span><input id="opex" inputmode="decimal"><span>/yr</span></div></div>
-<div class="f">Oper. Exp. Reimbursed<div class="in"><span>$</span><input id="reimb" inputmode="decimal"><span>/yr</span></div></div></div></div>
+<div class="f">Oper. Exp. Reimbursed<div class="in"><span>$</span><input id="reimb" inputmode="decimal"><span>/yr</span></div></div>
+<div class="f noif" id="noiCalcRow">Calculated NOI (yr-1)<div class="noiv"><span class="o" id="o_noi"></span><span class="noibadge">Using entered NOI</span></div></div>
+<div class="f" id="noiOvRow">NOI override (year-1, annual $)<div class="in" id="noiovBox"><span>$</span><input id="noiov" inputmode="decimal" autocomplete="off"><button type="button" class="xb" id="noiovX" title="Clear override" aria-label="Clear NOI override">×</button><span>/yr</span></div></div></div></div>
 <div class="card"><h3><i>7</i>Income</h3><div class="bd">
 <div class="f">Starting lot rent<div class="in"><span>$</span><input id="rent0" inputmode="decimal"><span>/lot/mo</span></div></div>
 <div class="f">Annual rent increase per unit<div class="in"><span>$</span><input id="rentstep" inputmode="decimal"><span>/lot/yr</span></div></div>
@@ -157,7 +168,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates</footer>
 <script>
 const $=id=>document.getElementById(id);
-const IDS=['deal','prep','props','y0','price','down','rate','amort','term','io','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','ins','vacm','vac','units','opex','reimb','p1','g','rent0','rentstep','stepy'];
+const IDS=['deal','prep','props','y0','price','down','rate','amort','term','io','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','ins','vacm','vac','units','opex','reimb','noiov','p1','g','rent0','rentstep','stepy'];
 const DEF={y0:'2026',g:'1',taxm:'pct',vacm:'pct',stepy:'5'};
 const M=n=>n==null||!isFinite(n)?'—':(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:0});
 const P=n=>!isFinite(n)?'—':(n*100).toFixed(2)+'%';
@@ -186,6 +197,13 @@ function deleteDeal(id){const list=loadDeals();const d=list.find(x=>x.id===id);i
 function exportDeals(){const list=loadDeals();if(!list.length){toast('No saved deals to export.');return}const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),deals:list},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CFA_Saved_Deals.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Backup downloaded.')}
 function importDeals(ev){const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);const incoming=Array.isArray(data)?data:(data&&Array.isArray(data.deals)?data.deals:null);if(!incoming||!incoming.length){toast('That file has no deals.');return}const list=loadDeals();const ids=new Set(list.map(d=>d.id));let n=0;incoming.forEach(d=>{if(!d||typeof d!=='object')return;const rec={id:d.id&&!ids.has(d.id)?d.id:uid(),name:d.name||'Imported deal',savedAt:d.savedAt||new Date().toISOString(),metrics:d.metrics||{},state:d.state||{}};ids.add(rec.id);list.unshift(rec);n++});saveDeals(list);renderDeals();toast('Imported '+n+' deal'+(n===1?'':'s')+'.')}catch(e){toast('Could not read that backup file.')}};r.readAsText(f)}
 function lotRentY(y){const r0=n('rent0'),step=n('rentstep'),g=1+n('g')/100,stepy=Math.max(1,Math.round(n('stepy')||5));if(!r0)return 0;if(step>0){if(y<=stepy)return r0+step*(y-1);return(r0+step*(stepy-1))*Math.pow(g,y-stepy)}return r0*Math.pow(g,y-1)}
+function noiOv(){const v=$('noiov').value.replace(/[,$%\s]/g,'');if(v===''||!isFinite(+v))return null;return +v}
+function noiGrowth(y){
+ const tu=n('units'),r0=n('rent0');
+ if(r0>0&&tu>0){const a=lotRentY(1);return a?lotRentY(y)/a:1}
+ return Math.pow(1+n('g')/100,y-1);
+}
+function clearNoiOv(){$('noiov').value='';calc()}
 function calc(){
  const price=n('price'),down=n('down'),loan=price-down;
  const r=n('rate')/100,am=n('amort'),rr=n('rrate')/100,ram=n('ramort');
@@ -193,7 +211,7 @@ function calc(){
  const taxAmt=($('taxm').value==='pct'?-(price*n('tax')/100):-n('tax'));
  const ins=-n('ins'),opex=-n('opex'),reimb=n('reimb');
  const tu=n('units'),r0=n('rent0'),useRent=r0>0&&tu>0,gi1=useRent?tu*r0*12:n('p1');
- const cap=price?gi1/price:0,ltv=price?loan/price:0,dp=price?down/price:0;
+ const ov=noiOv(),cap=price?(ov!=null?ov:gi1)/price:0,ltv=price?loan/price:0,dp=price?down/price:0;
  const impr=n('impr')/100,life=n('life');
  const dbasis=n('dbasis')||price*impr,annDep=life?dbasis/life:0;
  $('vacUnitsHint').style.display=$('vacm').value==='units'?'':'none';
@@ -212,13 +230,15 @@ function calc(){
  const origDS=y=>{if(y<=io)return -(loan*r);return PMT(r,am,loan)};
  const vacOf=gross=>$('vacm').value==='units'?(tu?n('vac')/tu*gross:0):gross*n('vac')/100;
  let p=n('p1'),tot=0;
- const rows=[];
+ const rows=[],noiCalc=[];
  for(let y=1;y<=15;y++){
   if(!useRent&&y>1)p=p*(1+n('g')/100);
   const lrent=lotRentY(y);
   const gross=useRent?tu*lrent*12:p;
   const vac=vacOf(gross),agi=gross-vac;
-  const noi=agi+opex+reimb+taxAmt+ins;
+  let noi=agi+opex+reimb+taxAmt+ins;
+  noiCalc.push(noi);
+  if(ov!=null)noi=ov*noiGrowth(y);
   const ds=y<=4?origDS(y):PMT(rr,ram,bal[5]||0);
   const cf=noi+ds,eq=price-(bal[y]||0),coc=down?cf/down:0;
   tot+=cf;rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gross,vac,agi,opex,reimb,taxAmt,ins,noi,ds,prin[y]||0,bal[y]||0,eq,coc,cf,tot]);
@@ -235,6 +255,11 @@ function calc(){
  $('o_rloan').textContent=M(rloan);$('o_rltv').textContent=price?P(rloan/price):'—';
  $('o_dep').textContent=M(annDep);
  $('o_ppu').textContent=tu?M(price/tu):'—';
+ const on=ov!=null;
+ ['noiCalcRow','kpi_noi'].forEach(id=>$(id).classList.toggle('noiov-on',on));
+ $('noiovBox').classList.toggle('ov-on',on);
+ $('o_noi').textContent=M(noiCalc[0]||0);$('o_noi').classList.toggle('struck',on);
+ $('k_noicalc').textContent=M(noiCalc[0]||0);$('k_noicalc').style.display=on?'':'none';
  const name=$('deal').value;$('hdeal').textContent=name?'  ·  '+name:'';
  render(rows);charts(price,rows);saveDraft();
 }
@@ -307,6 +332,7 @@ function boot(){
   h.addEventListener('click',e=>e.stopPropagation());th.appendChild(h);hr.appendChild(th)});
  IDS.forEach(id=>$(id).addEventListener('input',calc));
  IDS.forEach(id=>$(id).addEventListener('change',calc));
+ $('noiovX').addEventListener('click',clearNoiOv);
  try{if(localStorage.getItem('cfaT_draft'))$('rbtn').style.display=''}catch(e){}
  let loaded=false;
  if(location.hash.startsWith('#d=')){try{apply(JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3))))));loaded=true}catch(e){}}
