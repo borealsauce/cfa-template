@@ -125,7 +125,8 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">LTV (loan / price)<span class="o" id="o_ltv"></span></div>
 <div class="f">Down Payment %<span class="o" id="o_dp"></span></div></div></div>
 <div class="card"><h3><i>4</i>Refinance Loan</h3><div class="bd">
-<div class="f">Loan Amount (yr-6 bal.)<span class="o" id="o_rloan"></span></div>
+<div class="f">Refinance year<div class="in"><input id="refiy" inputmode="numeric"><span>yr</span></div></div>
+<div class="f">Loan Amount (at refi)<span class="o" id="o_rloan"></span></div>
 <div class="f">Interest Rate<div class="in"><input id="rrate" inputmode="decimal"><span>%</span></div></div>
 <div class="f">Amortization<div class="in"><input id="ramort" inputmode="decimal"><span>yrs</span></div></div>
 <div class="f">Term<div class="in"><input id="rterm" inputmode="decimal"><span>yrs</span></div></div>
@@ -163,12 +164,12 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 </div>
 <div class="sec">15-Year Projection</div>
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
-<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; opex, property tax (% of price or flat $) and insurance stay flat. Interest-only years (Section 3) pay interest only, then the original amortizing payment until year 5, when refinance terms begin (using the year-5 ending balance). Principal uses PPMT (original loan yrs 1–10 after any IO, refinance yrs 11–15). Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
+<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; opex, property tax (% of price or flat $) and insurance stay flat. Interest-only years (Section 3) pay interest only, then the original amortizing payment until year 5, when refinance terms begin in the Refinance year (Section 4, using the prior year-end balance); with no Refinance year or no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates</footer>
 <script>
 const $=id=>document.getElementById(id);
-const IDS=['deal','prep','props','y0','price','down','rate','amort','term','io','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','ins','vacm','vac','units','opex','reimb','noiov','p1','g','rent0','rentstep','stepy'];
+const IDS=['deal','prep','props','y0','price','down','rate','amort','term','io','refiy','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','ins','vacm','vac','units','opex','reimb','noiov','p1','g','rent0','rentstep','stepy'];
 const DEF={y0:'2026',g:'1',taxm:'pct',vacm:'pct',stepy:'5'};
 const M=n=>n==null||!isFinite(n)?'—':(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:0});
 const P=n=>!isFinite(n)?'—':(n*100).toFixed(2)+'%';
@@ -221,13 +222,22 @@ function calc(){
  const PMT=(rate,k,pv)=>{if(!k)return 0;return rate?-(pv*rate*Math.pow(1+rate,k))/(Math.pow(1+rate,k)-1):-pv/k};
  const PPMT=(rate,per,k,pv)=>{if(!k||per<1||per>k)return 0;const pmt=PMT(rate,k,pv);if(!rate)return pmt;return (pmt+pv*rate)*Math.pow(1+rate,per-1)};
  const prin=[],bal=[];
- for(let y=1;y<=10;y++){
-  if(y<=io){prin[y]=0;bal[y]=(y===1?loan:bal[y-1])}
-  else{prin[y]=PPMT(r,y-io,am,loan);bal[y]=(y===1?loan:bal[y-1])+prin[y]}
+ const filled=id=>$(id).value.replace(/[,$%\s]/g,'')!=='';
+ const ry=Math.round(n('refiy'));
+ const refiOn=filled('refiy')&&ry>=1&&filled('rrate')&&rr>0&&loan>0;
+ const origPmt=y=>{if(am>0&&y>io)return PMT(r,am,loan);return -(loan*r)};
+ const origPrin=(y,b)=>{if(am>0&&y>io)return Math.max(PPMT(r,y-io,am,loan),-b);return 0};
+ let rloan=0,rds=0;
+ for(let y=1;y<=15;y++){
+  const prev=y===1?loan:bal[y-1];
+  if(refiOn&&y===ry){rloan=prev;rds=ram>0?PMT(rr,ram,rloan):-(rloan*rr)}
+  if(prev<=0.005){prin[y]=0;bal[y]=0;continue}
+  let pr;
+  if(refiOn&&y>=ry){const k=y-ry+1;pr=ram>0?PPMT(rr,k,ram,rloan):(rds+(rloan*rr))}
+  else pr=origPrin(y,prev);
+  pr=Math.max(pr,-prev);
+  prin[y]=pr;bal[y]=prev+pr;
  }
- const rloan=bal[6]||0;
- for(let y=11;y<=15;y++){prin[y]=PPMT(rr,y,ram,rloan);bal[y]=bal[y-1]+prin[y]}
- const origDS=y=>{if(y<=io)return -(loan*r);return PMT(r,am,loan)};
  const vacOf=gross=>$('vacm').value==='units'?(tu?n('vac')/tu*gross:0):gross*n('vac')/100;
  let p=n('p1'),tot=0;
  const rows=[],noiCalc=[];
@@ -239,7 +249,8 @@ function calc(){
   let noi=agi+opex+reimb+taxAmt+ins;
   noiCalc.push(noi);
   if(ov!=null)noi=ov*noiGrowth(y);
-  const ds=y<=4?origDS(y):PMT(rr,ram,bal[5]||0);
+  const prevBal=y===1?loan:bal[y-1];
+  let ds=prevBal<=0.005?0:((refiOn&&y>=ry)?rds:origPmt(y));
   const cf=noi+ds,eq=price-(bal[y]||0),coc=down?cf/down:0;
   tot+=cf;rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gross,vac,agi,opex,reimb,taxAmt,ins,noi,ds,prin[y]||0,bal[y]||0,eq,coc,cf,tot]);
  }
@@ -252,7 +263,7 @@ function calc(){
  $('k_coc').textContent=P(avg);$('k_tr').textContent=M(rows[14]?rows[14][17]:0);
  $('o_loan').textContent=$('o_loan2').textContent=M(loan);
  $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);$('o_dp').textContent=P(dp);
- $('o_rloan').textContent=M(rloan);$('o_rltv').textContent=price?P(rloan/price):'—';
+ $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
  $('o_dep').textContent=M(annDep);
  $('o_ppu').textContent=tu?M(price/tu):'—';
  const on=ov!=null;
