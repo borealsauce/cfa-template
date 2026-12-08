@@ -22,6 +22,8 @@ main{max-width:1440px;margin:-52px auto 40px;padding:0 32px}
 .kpi:nth-child(n+5){border-top-color:var(--gold)}
 .kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:600}.kpi .v{font-size:21px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
 .kpi .v.neg{color:var(--neg)}
+.kpi .pbsub{margin-top:4px;text-transform:none;letter-spacing:0}
+.kpi .v.pbsm{font-size:17px}
 .sec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--navy2);font-weight:700;margin:26px 0 10px;display:flex;align-items:center;gap:10px}.sec:after{content:"";flex:1;height:1px;background:var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .card{background:#fff;border-radius:12px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04);overflow:hidden}
@@ -90,7 +92,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="kpi" id="kpi_noi"><div class="l">Yr-1 NOI</div><div class="v" id="k_noi">$0</div><div class="noibadge">Using entered NOI</div><div class="v struck" id="k_noicalc" style="display:none"></div></div>
 <div class="kpi"><div class="l">Yr-1 Cash Flow</div><div class="v" id="k_cf">$0</div></div>
 <div class="kpi"><div class="l">Avg Cash-on-Cash</div><div class="v" id="k_coc">0.00%</div></div>
-<div class="kpi"><div class="l">15-Yr Total Return</div><div class="v" id="k_tr">$0</div></div>
+<div class="kpi" id="kpi_pb"><div class="l">Payback Period</div><div class="v" id="k_pb">—</div><div class="l pbsub" id="k_pbsub"></div></div>
 </div>
 <div class="sec noprint" id="dealsSec">Saved Deals</div>
 <div class="card noprint" id="dealsCard" style="margin-bottom:22px">
@@ -172,7 +174,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
 <p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; opex, property tax (% of price or flat $) and insurance stay flat. Interest-only years (Section 3) pay interest only, then the original amortizing payment until year 5, when refinance terms begin in the Refinance year (Section 4, using the prior year-end balance); with no Refinance year or no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
-<div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v3</footer>
+<div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v4</footer>
 <script>
 const $=id=>document.getElementById(id);
 const IDS=['deal','prep','props','y0','price','down','rate','amort','term','io','refiy','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','ins','vacm','vac','units','opex','reimb','noiov','p1','g','rent0','rentstep','stepy'];
@@ -217,6 +219,25 @@ function noiGrowth(y){
 }
 function clearNoiOv(){$('noiov').value='';calc()}
 function capexFor(y){capexSync();let s=0;const cal=Math.round(n('y0'))+y-1;CAPEX.forEach(c=>{const [yy,a]=capexYearAmt(c);if(yy===y||(yy>=1900&&yy===cal))s+=Math.abs(a)});return s}
+function payback(rows,invested){
+ if(!(invested>0))return null;
+ let cum=0;
+ for(let i=0;i<rows.length;i++){
+  const prev=cum;cum+=rows[i][17]||0;
+  if(cum>=invested-0.005&&cum>prev){const f=Math.max(0,(invested-prev)/(cum-prev));return {t:i+f,y:i+1}}
+ }
+ return {none:true};
+}
+function showPayback(pb,y0){
+ const v=$('k_pb'),s=$('k_pbsub');
+ v.classList.remove('pbsm');
+ if(!pb){v.textContent='—';s.textContent='';return}
+ if(pb.none){v.textContent='Not within 15 yrs';v.classList.add('pbsm');s.textContent='';return}
+ let m=Math.floor(pb.t*12+1e-9);const yrs=Math.floor(m/12),mos=m%12;
+ const parts=[];if(yrs||!mos)parts.push(yrs+(yrs===1?' yr':' yrs'));if(mos)parts.push(mos+(mos===1?' mo':' mos'));
+ v.textContent=parts.join(' ');
+ s.textContent='≈ '+pb.t.toFixed(2)+' years · '+(y0+pb.y-1);
+}
 function calc(){
  const price=n('price'),down=n('down'),loan=price-down;
  const r=n('rate')/100,am=n('amort'),rr=n('rrate')/100,ram=n('ramort');
@@ -274,7 +295,8 @@ function calc(){
  $('k_ltv').textContent=P(ltv);$('k_dp').textContent='Down payment '+P(dp);
  $('k_cap').textContent=P(cap);$('k_noi').textContent=M(y1?y1[10]:0);
  const cf1=y1?y1[17]:0;$('k_cf').textContent=M(cf1);$('k_cf').classList.toggle('neg',cf1<0);
- $('k_coc').textContent=P(avg);$('k_tr').textContent=M(rows[14]?rows[14][18]:0);
+ $('k_coc').textContent=P(avg);
+ showPayback(payback(rows,down),Math.round(n('y0')));
  $('o_loan').textContent=$('o_loan2').textContent=M(loan);
  $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);$('o_dp').textContent=P(dp);
  $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
