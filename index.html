@@ -158,7 +158,8 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Oper. Exp. Reimbursed<div class="in"><span>$</span><input id="reimb" inputmode="decimal"><span>/yr</span></div></div>
 <div class="f noif" id="noiCalcRow">Calculated NOI (yr-1)<div class="noiv"><span class="o" id="o_noi"></span><span class="noibadge">Using entered NOI</span></div></div>
 <div class="f">Expense Ratio (yr-1)<span class="o" id="o_exratio6"></span></div>
-<div class="f" id="noiOvRow">NOI override (year-1, annual $)<div class="in" id="noiovBox"><span>$</span><input id="noiov" inputmode="decimal" autocomplete="off"><button type="button" class="xb" id="noiovX" title="Clear override" aria-label="Clear NOI override">×</button><span>/yr</span></div></div></div></div>
+<div class="f" id="noiOvRow">NOI override (year-1, annual $)<div class="in" id="noiovBox"><span>$</span><input id="noiov" inputmode="decimal" autocomplete="off"><button type="button" class="xb" id="noiovX" title="Clear override" aria-label="Clear NOI override">×</button><span>/yr</span></div></div>
+<div class="f" id="noiUsedRow" style="display:none">NOI used (yr-1)<span class="o" id="o_noiused"></span></div></div></div>
 <div class="card"><h3><i>7</i>Income</h3><div class="bd">
 <div class="f">Loss to Lease<div class="in"><input id="ltl" inputmode="decimal"><span>%</span></div></div>
 <div class="f">Starting lot rent<div class="in"><span>$</span><input id="rent0" inputmode="decimal"><span>/lot/mo</span></div></div>
@@ -180,7 +181,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 
 <div class="sec">Performance</div>
 <div class="charts">
-<div class="card"><h3><i>▮</i>Cash-on-Cash &amp; Yield on Investment</h3><div class="bd"><canvas id="c1"></canvas></div></div>
+<div class="card"><h3><i>▮</i>Cash-on-Cash &amp; Returns</h3><div class="bd"><canvas id="c1"></canvas></div></div>
 <div class="card"><h3><i>↗</i>Loan Balance vs. Equity</h3><div class="bd"><canvas id="c2"></canvas></div></div>
 <div class="card" id="rentChartCard"><h3><i>$</i>Lot Rent by Year</h3><div class="bd"><canvas id="c3"></canvas></div></div>
 <div class="card" id="capChartCard"><h3><i>%</i>Annualized Cap Rate</h3><div class="bd"><canvas id="c4"></canvas></div></div>
@@ -318,7 +319,7 @@ function calc(){
   let ds=prevBal<=0.005?0:((refiOn&&y>=ry)?rds:origPmt(y));
   const cx=-capexFor(y);
   const cf=noi+ds+cx+(rtoIn?0:rto),eq=price-(bal[y]||0),coc=down?cf/down:null;
-  tot+=cf;totP+=-(prin[y]||0);rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gpr,ltl,gross,vac,agi,opex,reimb,rto,taxAmt,ins,noi,ds,cx,prin[y]||0,bal[y]||0,eq,coc,cf,down?tot/down:null,price?noi/price:null,down?tot/down:null,down?(cf-(prin[y]||0))/down:null,down?(tot+totP)/down:null,price?noi/price:null,agi?opexAll/agi:null]);
+  tot+=cf;totP+=-(prin[y]||0);rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gpr,ltl,gross,vac,agi,opex,reimb,rto,taxAmt,ins,noi,ds,cx,prin[y]||0,bal[y]||0,eq,coc,cf,down?tot/down:null,down?(cf-(prin[y]||0))/down:null,down?(tot+totP)/down:null,price?noi/price:null,agi?opexAll/agi:null]);
  }
  const avg=rows.reduce((s,r)=>s+(r[19]||0),0)/15,y1=rows[0];
  if(price)cap=y1[13]/price;
@@ -340,12 +341,13 @@ function calc(){
  ['noiCalcRow','kpi_noi'].forEach(id=>$(id).classList.toggle('noiov-on',on));
  $('noiovBox').classList.toggle('ov-on',on);
  $('o_noi').textContent=M(noiCalc[0]||0);$('o_noi').classList.toggle('struck',on);
- $('k_noicalc').textContent=M(noiCalc[0]||0);$('k_noicalc').style.display=on?'':'none';
+  $('k_noicalc').textContent=M(noiCalc[0]||0);$('k_noicalc').style.display=on?'':'none';
+  $('noiUsedRow').style.display=on?'':'none';$('o_noiused').textContent=M(y1?y1[13]:0);
  const name=$('deal').value;$('hdeal').textContent=name?'  ·  '+name:'';
  render(rows);charts(price,rows);saveDraft();
 }
-const COLS=['Year','Yr #','Lot Rent / mo','Gross Potential Rent','Loss to Lease','Gross Income (In-Place)','Vacancy','Eff. Gross','OpEx','OpEx Reimb.','RTO Income','Property Tax','Insurance','NOI','Debt Service','CapEx','Principal','Loan Balance','Equity','Cash-on-Cash','Annual CF','Total Return','Yield on Investment','Cumulative CF % of Cash Invested','Total ROI (CF + Principal)','Cumulative Total ROI','In-Place Cap Rate','Expense Ratio'];
-const PCT=new Set([19,21,22,23,24,25,26,27]);
+const COLS=['Year','Yr #','Lot Rent / mo','Gross Potential Rent','Loss to Lease','Gross Income (In-Place)','Vacancy','Eff. Gross','OpEx','OpEx Reimb.','RTO Income','Property Tax','Insurance','NOI','Debt Service','CapEx','Principal','Loan Balance','Equity','Cash-on-Cash','Annual CF','Total Return','Total ROI (CF + Principal)','Cumulative Total ROI','In-Place Cap Rate','Expense Ratio'];
+const PCT=new Set([19,21,22,23,24,25]);
 function cell(v,k){if(v==null||v==='')return '';if(k<2)return v;if(k===2)return '$'+(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});if(PCT.has(k))return P(v);return M(v)}
 function migrateColOrders(){try{const pre='colord:'+location.pathname+':',cur=pre+COLS.slice().sort().join('|');if(localStorage.getItem(cur))return;let best=null,bestN=-1;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf(pre)!==0||k===cur)continue;let o;try{o=JSON.parse(localStorage.getItem(k))}catch(e){continue}if(!Array.isArray(o))continue;o=o.map(l=>l==='Gross Income'?'Gross Income (In-Place)':l);const kept=o.filter(l=>COLS.includes(l));if(kept.length>bestN&&kept.length>=Math.min(o.length,COLS.length)-0&&kept.length){best=kept;bestN=kept.length}}
 if(best){COLS.forEach(l=>{if(!best.includes(l))best.push(l)});localStorage.setItem(cur,JSON.stringify(best))}}catch(e){}}
@@ -354,7 +356,7 @@ function colLabel(th){const c=th.cloneNode(true);c.querySelectorAll('.srt-ar,.rz
 function colOrder(){const hr=$('t').tHead&&$('t').tHead.rows[0];if(!hr||hr.cells.length!==COLS.length)return COLS.map((_,k)=>k);const labs=[...hr.cells].map(th=>th.dataset.ck||colLabel(th));const o=labs.map(l=>COLS.indexOf(l));return o.every(k=>k>=0)&&new Set(o).size===COLS.length?o:COLS.map((_,k)=>k)}
 function render(rows){
  const tot=rows.reduce((a,r)=>r.map((v,i)=>i<2?a[i]:(a[i]||0)+v),[]),avg=tot.map((v,i)=>i<2?v:v/15);
- tot[0]='TOTAL';tot[1]='';tot[2]='';avg[0]='AVG / YR';avg[1]='';avg[2]='';tot[21]=rows.length?rows[rows.length-1][21]:null;tot[23]=rows.length?rows[rows.length-1][23]:null;tot[25]=rows.length?rows[rows.length-1][25]:null;
+ tot[0]='TOTAL';tot[1]='';tot[2]='';avg[0]='AVG / YR';avg[1]='';avg[2]='';tot[21]=rows.length?rows[rows.length-1][21]:null;tot[23]=rows.length?rows[rows.length-1][23]:null;
  const body=[...rows,tot,avg].map((r,i)=>'<tr class="'+(i>=15?'total':'')+'">'+colOrder().map(k=>'<td data-col="'+k+'" class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+'</td>').join('')+'</tr>').join('');
  $('t').tBodies[0].innerHTML=body;
 }
@@ -362,7 +364,7 @@ let ch1,ch2,ch3,ch4;
 function charts(price,rows){
  const labels=rows.map(r=>r[0]),opt=(t,s)=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': $'+Math.round(c.parsed.y).toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',font:{size:11}},title:{display:!!t,text:t||''},stacked:!!s}}});
  const rentVals=rows.map(r=>r[2]||0);
- if(ch1)ch1.destroy();ch1=new Chart($('c1'),{type:'line',data:{labels,datasets:[{label:'Cash-on-Cash',data:rows.map(r=>r[19]==null?null:r[19]*100),borderColor:'#13315c',backgroundColor:'#13315c',tension:.25,pointRadius:3},{label:'Yield on Investment (NOI ÷ price)',data:rows.map(r=>price?r[13]/price*100:null),borderColor:'#c9a227',backgroundColor:'#c9a227',tension:.25,pointRadius:3},{label:'In-Place Cap Rate',data:rows.map(r=>price?r[13]/price*100:null),borderColor:'#db2777',backgroundColor:'#db2777',borderDash:[8,3],tension:.25,pointRadius:2},{label:'Cumulative CF % of Cash Invested',data:rows.map(r=>r[23]==null?null:r[23]*100),borderColor:'#0f7b4a',backgroundColor:'#0f7b4a',borderDash:[6,4],tension:.25,pointRadius:3},{label:'Total ROI (CF + Principal)',data:rows.map(r=>r[24]==null?null:r[24]*100),borderColor:'#7c3aed',backgroundColor:'#7c3aed',tension:.25,pointRadius:3},{label:'Cumulative Total ROI',data:rows.map(r=>r[25]==null?null:r[25]*100),borderColor:'#c05621',backgroundColor:'#c05621',borderDash:[2,3],tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':c.parsed.y.toFixed(2)+'%')}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v.toFixed(1)+'%',font:{size:11}},title:{display:true,text:'%'}}}}});
+ if(ch1)ch1.destroy();ch1=new Chart($('c1'),{type:'line',data:{labels,datasets:[{label:'Cash-on-Cash',data:rows.map(r=>r[19]==null?null:r[19]*100),borderColor:'#13315c',backgroundColor:'#13315c',tension:.25,pointRadius:3},{label:'In-Place Cap Rate',data:rows.map(r=>price?r[13]/price*100:null),borderColor:'#db2777',backgroundColor:'#db2777',borderDash:[8,3],tension:.25,pointRadius:2},{label:'Total Return',data:rows.map(r=>r[21]==null?null:r[21]*100),borderColor:'#0f7b4a',backgroundColor:'#0f7b4a',borderDash:[6,4],tension:.25,pointRadius:3},{label:'Total ROI (CF + Principal)',data:rows.map(r=>r[22]==null?null:r[22]*100),borderColor:'#7c3aed',backgroundColor:'#7c3aed',tension:.25,pointRadius:3},{label:'Cumulative Total ROI',data:rows.map(r=>r[23]==null?null:r[23]*100),borderColor:'#c05621',backgroundColor:'#c05621',borderDash:[2,3],tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':c.parsed.y.toFixed(2)+'%')}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v.toFixed(1)+'%',font:{size:11}},title:{display:true,text:'%'}}}}});
  if(ch2)ch2.destroy();ch2=new Chart($('c2'),{type:'bar',data:{labels,datasets:[{label:'Loan Balance',data:rows.map(r=>r[17]),backgroundColor:'#94a3b8',stack:'a'},{label:'Equity',data:rows.map(r=>r[18]),backgroundColor:'#0f7b4a',stack:'a'}]},options:opt('Cumulative',true)});
  if(ch3)ch3.destroy();ch3=new Chart($('c3'),{type:'line',data:{labels,datasets:[{label:'Lot Rent / mo',data:rentVals,borderColor:'#c9a227',backgroundColor:'rgba(201,162,39,.18)',fill:true,tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': $'+(c.parsed.y==null?0:c.parsed.y).toLocaleString(undefined,{maximumFractionDigits:2})}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>'$'+v,font:{size:11}}}}}});
 
