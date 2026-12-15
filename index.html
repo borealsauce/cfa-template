@@ -134,6 +134,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="card"><h3><i>2</i>Acquisition</h3><div class="bd">
 <div class="f">Purchase Price<div class="in"><span>$</span><input id="price" inputmode="decimal"></div></div>
 <div class="f">Down Payment<div class="in"><span>$</span><input id="down" inputmode="decimal"></div></div>
+<div class="f">Down Payment %<div class="in"><input id="downpct" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
 <div class="f">Loan Amount<span class="o" id="o_loan"></span></div>
 <div class="f">Cap Rate<span class="o" id="o_cap"></span></div></div></div>
 <div class="card"><h3><i>3</i>Original Loan</h3><div class="bd">
@@ -209,11 +210,14 @@ let CAPEX=[];
 function capexSync(){CAPEX=[...document.querySelectorAll('#capexRows .cxrow')].map(r=>({y:r.querySelector('.cxy').value,a:r.querySelector('.cxa').value}))}
 function capexRender(){const box=$('capexRows');box.innerHTML=CAPEX.map((c,i)=>'<div class="f cxrow"><div class="cxhd" style="display:none">CapEx</div><div class="in cxin"><span>Yr</span><input class="cxy" inputmode="numeric" value="'+esc(c.y)+'"><span>$</span><input class="cxa" inputmode="decimal" value="'+esc(c.a)+'"><button type="button" class="cxx" title="Remove" aria-label="Remove CapEx">×</button></div></div>').join('')}
 function capexYearAmt(c){const y=parseInt(String(c.y).replace(/[^\d]/g,''),10);const a=parseFloat(String(c.a).replace(/[,$\s]/g,''));return [y,isFinite(a)?a:0]}
-function state(){const o={};if(!$('rtoin').checked)o.rtoin='0';IDS.forEach(i=>{const v=$(i).value;if(v!==''&&v!==(DEF[i]||''))o[i]=v});capexSync();const cx=CAPEX.filter(c=>String(c.y).trim()!==''||String(c.a).trim()!=='');if(cx.length)o.capex=cx;return o}
+let DPMODE='';
+function syncDown(){const pr=n('price');if(DPMODE==='pct'){const v=$('downpct').value.replace(/[,$%\s]/g,'');if(v!==''&&isFinite(+v)&&pr>0)$('down').value=String(Math.round(pr*(+v)/100*100)/100)}else if(DPMODE==='usd'){const dv=$('down').value.replace(/[,$%\s]/g,'');$('downpct').value=(dv!==''&&isFinite(+dv)&&pr>0)?String(+(+dv/pr*100).toFixed(4)):''}}
+function setDpMode(){const dv=$('downpct').value.replace(/[,$%\s]/g,'');DPMODE=dv!==''?'pct':($('down').value.replace(/[,$%\s]/g,'')!==''?'usd':'')}
+function state(){const o={};if(DPMODE==='pct'&&$('downpct').value.trim()!=='')o.downpct=$('downpct').value.trim();if(!$('rtoin').checked)o.rtoin='0';IDS.forEach(i=>{const v=$(i).value;if(v!==''&&v!==(DEF[i]||''))o[i]=v});capexSync();const cx=CAPEX.filter(c=>String(c.y).trim()!==''||String(c.a).trim()!=='');if(cx.length)o.capex=cx;return o}
 function apply(o){blank();o=Object.assign({},o||{});
  if(o.opex!=null&&String(o.opex).trim()!==''){const lg=parseFloat(String(o.opex).replace(/[,\$\s]/g,''));if(isFinite(lg)&&lg!==0){const cur=parseFloat(String(o.ex_other||'').replace(/[,\$\s]/g,''))||0;o.ex_other=String(Math.round((cur+lg)*100)/100)}delete o.opex}
- Object.entries(o||{}).forEach(([k,v])=>{if(k!=='capex'&&k!=='rtoin'&&$(k))$(k).value=v});$('rtoin').checked=!(o&&(o.rtoin==='0'||o.rtoin===0||o.rtoin===false));CAPEX=Array.isArray(o&&o.capex)?o.capex.map(c=>({y:c&&c.y!=null?String(c.y):'',a:c&&c.a!=null?String(c.a):''})):[];capexRender()}
-function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');$('rtoin').checked=true;CAPEX=[];capexRender()}
+ Object.entries(o||{}).forEach(([k,v])=>{if(k!=='capex'&&k!=='rtoin'&&$(k))$(k).value=v});setDpMode();$('rtoin').checked=!(o&&(o.rtoin==='0'||o.rtoin===0||o.rtoin===false));CAPEX=Array.isArray(o&&o.capex)?o.capex.map(c=>({y:c&&c.y!=null?String(c.y):'',a:c&&c.a!=null?String(c.a):''})):[];capexRender()}
+function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');$('downpct').value='';DPMODE='';$('rtoin').checked=true;CAPEX=[];capexRender()}
 function isDef(k,v){return !v||v===(DEF[k]||'')}
 let currentId=null,lastMetrics={};
 const DEALS_KEY='cfaT_saved';
@@ -268,6 +272,7 @@ function showPayback(pb,y0){
 const EXIDS=['ex_admin','ex_payroll','ex_prof','ex_legal','ex_acct','ex_adv','ex_office','ex_phone','ex_soft','ex_bank','ex_lic','ex_travel','ex_water','ex_elec','ex_gas','ex_trash','ex_util','ex_rm','ex_land','ex_pest','ex_tree','ex_road','ex_snow','ex_sec','ex_turn','ex_poh','ex_bad','ex_other'];
 function expGrowth(y){return gUsd()?1:Math.pow(1+n('g')/100,y-1)}
 function calc(){
+ syncDown();
  const price=n('price'),down=n('down'),loan=price-down;
  const r=n('rate')/100,am=n('amort'),rr=n('rrate')/100,ram=n('ramort');
  const io=Math.max(0,Math.floor(n('io')||0));
@@ -433,7 +438,7 @@ async function savePdf(){
  finally{document.body.classList.remove('pdfcap')}
 }
 const EXCSV=[['ex_admin','Administrative'],['mgmt','Management'],['ex_payroll','Payroll'],['ex_prof','Professional Fees'],['ex_legal','Legal'],['ex_acct','Accounting'],['ex_adv','Advertising / Marketing'],['ex_office','Office & Supplies'],['ex_phone','Phone / Internet'],['ex_soft','Software'],['ex_bank','Bank & Merchant Fees'],['ex_lic','Licenses, Permits & Dues'],['ex_travel','Travel'],['tax','Real Estate / Property Tax'],['ins','Insurance'],['ex_water','Water & Sewer'],['ex_elec','Electric (common area)'],['ex_gas','Gas'],['ex_trash','Trash'],['ex_util','Utilities (other)'],['ex_rm','Repairs & Maintenance'],['ex_land','Landscaping'],['ex_pest','Pest Control'],['ex_tree','Tree Trimming'],['ex_road','Road / Paving Maintenance'],['ex_snow','Snow Removal'],['ex_sec','Security'],['ex_turn','Turnover / Make-Ready'],['ex_poh','Park-Owned Home Expenses'],['ex_bad','Bad Debt / Collections'],['ex_res','Capital Reserves (per pad / yr)'],['ex_other','Other']];
-function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').value],['Prepared For',$('prep').value],[]];
+function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').value],['Prepared For',$('prep').value],['Purchase Price',$('price').value],['Down Payment',$('down').value],['Down Payment %',$('downpct').value],[]];
  const th=[...$('t').tHead.rows[0].cells].map(c=>c.textContent),body=[...$('t').tBodies[0].rows].map(r=>[...r.cells].map(c=>c.textContent));
  rows.push([],['Operating Expenses (Itemized), Year-1 Annual $'],['Loss to Lease %',$('ltl').value]);
  EXCSV.forEach(([id,lab])=>{let v=$(id).value;if(id==='tax'&&$('taxm').value==='pct'&&v!=='')v=v+'% of price';if(id==='ins'&&$('insm').value==='pad'&&v!=='')v=String(Math.round(n('ins')*n('units')*100)/100);if(id==='mgmt')v=v===''?'':v+($('mgmtm').value==='pct'?'% of EGI':'');rows.push([id==='ex_other'&&$('otherlbl').value.trim()?'Other: '+$('otherlbl').value.trim():lab,v])});
@@ -441,6 +446,8 @@ function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').val
  const c=[...rows,...[th,...body]].map(r=>r.map(x=>`"${(x||'').replace(/"/g,'""')}"`).join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='CFA_'+($('prep').value||$('deal').value||'blank').replace(/\W+/g,'_')+'.csv';a.click()}
 function boot(){
+ $('down').addEventListener('input',()=>{DPMODE='usd'});
+ $('downpct').addEventListener('input',()=>{DPMODE=$('downpct').value.replace(/[,$%\s]/g,'')!==''?'pct':'';calc()});
  const hr=$('t').tHead.rows[0];
  COLS.forEach((c,i)=>{const th=document.createElement('th');th.textContent=c;th.style.position='relative';
   const h=document.createElement('div');h.className='rz';let x0,w0;
