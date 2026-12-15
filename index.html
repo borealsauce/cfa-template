@@ -313,7 +313,7 @@ function calc(){
   const opex=-(exFixed*gx+mgmt),taxAmt=-tax1*gx,ins=-ins1*gx;
   let noi=agi+opex+reimb+taxAmt+ins;
   noiCalc.push(noi);
-  if(ov!=null)noi=ov*noiGrowth(y);
+  if(ov!=null)noi=ov*noiGrowth(y)+(rtoIn?rto:0);
   const prevBal=y===1?loan:bal[y-1];
   let ds=prevBal<=0.005?0:((refiOn&&y>=ry)?rds:origPmt(y));
   const cx=-capexFor(y);
