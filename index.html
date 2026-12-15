@@ -51,6 +51,12 @@ tbody tr:nth-child(even) td{background:#f8fafc}tbody tr:hover td{background:#eef
 tr.total td{font-weight:800;background:#fff8e1!important;border-top:2px solid var(--gold);color:var(--navy)}
 td.neg{color:var(--neg)}
 .rz{position:absolute;right:0;top:0;width:6px;height:100%;cursor:col-resize}
+#t th,#t td,.deals-list th,.deals-list td{border-right:1px solid #c3cad5}
+#t th,.deals-list th{border-right:1px solid rgba(255,255,255,.35)}
+#t th:last-child,#t td:last-child,.deals-list th:last-child,.deals-list td:last-child{border-right:0}
+.rz{width:8px;z-index:3}
+#t th,#t td{padding:5px 6px}
+#t th{white-space:normal;overflow:visible;text-overflow:clip;vertical-align:middle;line-height:1.25;padding:6px 6px;overflow-wrap:break-word;hyphens:manual}
 .hint{font-size:12px;color:var(--mut);margin:10px 2px;line-height:1.5}
 .exgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 28px;align-items:start}
 .exgrid .exgrp{min-width:0}
@@ -352,13 +358,29 @@ function cell(v,k){if(v==null||v==='')return '';if(k<2)return v;if(k===2)return 
 function migrateColOrders(){try{const pre='colord:'+location.pathname+':',cur=pre+COLS.slice().sort().join('|');if(localStorage.getItem(cur))return;let best=null,bestN=-1;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf(pre)!==0||k===cur)continue;let o;try{o=JSON.parse(localStorage.getItem(k))}catch(e){continue}if(!Array.isArray(o))continue;o=o.map(l=>l==='Gross Income'?'Gross Income (In-Place)':l);const kept=o.filter(l=>COLS.includes(l));if(kept.length>bestN&&kept.length>=Math.min(o.length,COLS.length)-0&&kept.length){best=kept;bestN=kept.length}}
 if(best){COLS.forEach(l=>{if(!best.includes(l))best.push(l)});localStorage.setItem(cur,JSON.stringify(best))}}catch(e){}}
 migrateColOrders();
+const DEFORD=['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','Vacancy','Eff. Gross','In-Place Cap Rate'].concat(COLS.filter(l=>!['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','Vacancy','Eff. Gross','In-Place Cap Rate'].includes(l)));
+function colKey(){return 'colord:'+location.pathname+':'+COLS.slice().sort().join('|')}
+function applyDefaultOrder(){try{const k=colKey();let o=null;try{o=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+ if(Array.isArray(o)&&o.length===COLS.length&&o.every((l,i)=>l===COLS[i])){o=DEFORD.slice();localStorage.setItem(k,JSON.stringify(o))}
+ if(!Array.isArray(o))o=DEFORD;
+ const hr=$('t').tHead.rows[0];o.forEach(l=>{const th=[...hr.cells].find(c=>(c.dataset.ck||colLabel(c))===l);if(th)hr.appendChild(th)})}catch(e){}}
+const WKEY='colw:cfaT:'+location.pathname;
+function loadW(){try{return JSON.parse(localStorage.getItem(WKEY)||'{}')||{}}catch(e){return{}}}
+function fitCols(){const hr=$('t').tHead.rows[0];if(!hr)return;const saved=loadW();const body=$('t').tBodies[0];const rows=body?[...body.rows]:[];
+ const m=document.createElement('span');m.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0';document.body.appendChild(m);
+ [...hr.cells].forEach((th,j)=>{const lab=th.dataset.ck||colLabel(th);
+  if(saved[lab]){th.style.width=saved[lab]+'px';return}
+  let w=0;rows.forEach(r=>{const td=r.cells[j];if(!td)return;m.style.font=getComputedStyle(td).font;m.textContent=td.textContent;w=Math.max(w,m.getBoundingClientRect().width)});
+  const cs=getComputedStyle(rows[0]&&rows[0].cells[j]||th);const pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+2;
+  th.style.width=Math.max(38,Math.ceil(w+pad))+'px'});
+ m.remove()}
 function colLabel(th){const c=th.cloneNode(true);c.querySelectorAll('.srt-ar,.rz').forEach(x=>x.remove());return c.textContent.trim()}
 function colOrder(){const hr=$('t').tHead&&$('t').tHead.rows[0];if(!hr||hr.cells.length!==COLS.length)return COLS.map((_,k)=>k);const labs=[...hr.cells].map(th=>th.dataset.ck||colLabel(th));const o=labs.map(l=>COLS.indexOf(l));return o.every(k=>k>=0)&&new Set(o).size===COLS.length?o:COLS.map((_,k)=>k)}
 function render(rows){
  const tot=rows.reduce((a,r)=>r.map((v,i)=>i<2?a[i]:(a[i]||0)+v),[]),avg=tot.map((v,i)=>i<2?v:v/15);
  tot[0]='TOTAL';tot[1]='';tot[2]='';avg[0]='AVG / YR';avg[1]='';avg[2]='';tot[21]=rows.length?rows[rows.length-1][21]:null;tot[23]=rows.length?rows[rows.length-1][23]:null;
  const body=[...rows,tot,avg].map((r,i)=>'<tr class="'+(i>=15?'total':'')+'">'+colOrder().map(k=>'<td data-col="'+k+'" class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+'</td>').join('')+'</tr>').join('');
- $('t').tBodies[0].innerHTML=body;
+ $('t').tBodies[0].innerHTML=body;fitCols();
 }
 let ch1,ch2,ch3,ch4;
 function charts(price,rows){
@@ -422,9 +444,10 @@ function boot(){
   const h=document.createElement('div');h.className='rz';let x0,w0;
   h.addEventListener('mousedown',e=>{e.preventDefault();x0=e.clientX;w0=th.offsetWidth;
    const mv=ev=>th.style.width=Math.max(56,w0+ev.clientX-x0)+'px';
-   const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up)};
+   const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);const sv=loadW();sv[th.dataset.ck||colLabel(th)]=th.offsetWidth;try{localStorage.setItem(WKEY,JSON.stringify(sv))}catch(e){}};
    addEventListener('mousemove',mv);addEventListener('mouseup',up)});
   h.addEventListener('click',e=>e.stopPropagation());th.appendChild(h);hr.appendChild(th)});
+ applyDefaultOrder();
  IDS.forEach(id=>$(id).addEventListener('input',calc));
  IDS.forEach(id=>$(id).addEventListener('change',calc));
   $('rtoin').addEventListener('change',calc);
