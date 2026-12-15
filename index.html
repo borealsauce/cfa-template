@@ -157,6 +157,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <input type="hidden" id="opex">
 <div class="f">Oper. Exp. Reimbursed<div class="in"><span>$</span><input id="reimb" inputmode="decimal"><span>/yr</span></div></div>
 <div class="f noif" id="noiCalcRow">Calculated NOI (yr-1)<div class="noiv"><span class="o" id="o_noi"></span><span class="noibadge">Using entered NOI</span></div></div>
+<div class="f">Expense Ratio (yr-1)<span class="o" id="o_exratio6"></span></div>
 <div class="f" id="noiOvRow">NOI override (year-1, annual $)<div class="in" id="noiovBox"><span>$</span><input id="noiov" inputmode="decimal" autocomplete="off"><button type="button" class="xb" id="noiovX" title="Clear override" aria-label="Clear NOI override">×</button><span>/yr</span></div></div></div></div>
 <div class="card"><h3><i>7</i>Income</h3><div class="bd">
 <div class="f">Loss to Lease<div class="in"><input id="ltl" inputmode="decimal"><span>%</span></div></div>
@@ -167,6 +168,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Year-1 Gross Income<div class="in" id="p1in"><span>$</span><input id="p1" inputmode="decimal"><span>/yr</span></div><span class="o" id="o_p1" style="display:none"></span></div>
 <div class="f">RTO Income (annual $)<div class="in"><span>$</span><input id="rto" inputmode="decimal"><span>/yr</span></div></div>
 <div class="f">RTO Years Remaining<div class="in"><input id="rtoyrs" inputmode="decimal"><span>yrs</span></div></div>
+<div class="f"><label for="rtoin" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="rtoin" checked style="width:16px;height:16px;accent-color:var(--navy2);margin:0"> Include RTO in NOI</label></div>
 <p class="hint" style="margin:8px 0 4px">Starting lot rent lives here. If rent and # of units (Section 1) are both filled, Year-1 gross is units × rent × 12. The $ increase is added to monthly rent through the year you enter (e.g. $450 + $25 for 5 years → $550 in year 5), then Annual Growth % applies after that. Leave rent blank to type Year-1 Gross Income and grow it by the % only.</p>
 </div></div>
 <div class="card" id="capexCard"><h3><i>8</i>CapEx</h3><div class="bd">
@@ -185,7 +187,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 </div>
 <div class="sec">15-Year Projection</div>
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
-<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
+<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Uncheck “Include RTO in NOI” to count RTO in cash flow only. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v4</footer>
 <script>
@@ -200,11 +202,11 @@ let CAPEX=[];
 function capexSync(){CAPEX=[...document.querySelectorAll('#capexRows .cxrow')].map(r=>({y:r.querySelector('.cxy').value,a:r.querySelector('.cxa').value}))}
 function capexRender(){const box=$('capexRows');box.innerHTML=CAPEX.map((c,i)=>'<div class="f cxrow"><div class="cxhd" style="display:none">CapEx</div><div class="in cxin"><span>Yr</span><input class="cxy" inputmode="numeric" value="'+esc(c.y)+'"><span>$</span><input class="cxa" inputmode="decimal" value="'+esc(c.a)+'"><button type="button" class="cxx" title="Remove" aria-label="Remove CapEx">×</button></div></div>').join('')}
 function capexYearAmt(c){const y=parseInt(String(c.y).replace(/[^\d]/g,''),10);const a=parseFloat(String(c.a).replace(/[,$\s]/g,''));return [y,isFinite(a)?a:0]}
-function state(){const o={};IDS.forEach(i=>{const v=$(i).value;if(v!==''&&v!==(DEF[i]||''))o[i]=v});capexSync();const cx=CAPEX.filter(c=>String(c.y).trim()!==''||String(c.a).trim()!=='');if(cx.length)o.capex=cx;return o}
+function state(){const o={};if(!$('rtoin').checked)o.rtoin='0';IDS.forEach(i=>{const v=$(i).value;if(v!==''&&v!==(DEF[i]||''))o[i]=v});capexSync();const cx=CAPEX.filter(c=>String(c.y).trim()!==''||String(c.a).trim()!=='');if(cx.length)o.capex=cx;return o}
 function apply(o){blank();o=Object.assign({},o||{});
  if(o.opex!=null&&String(o.opex).trim()!==''){const lg=parseFloat(String(o.opex).replace(/[,\$\s]/g,''));if(isFinite(lg)&&lg!==0){const cur=parseFloat(String(o.ex_other||'').replace(/[,\$\s]/g,''))||0;o.ex_other=String(Math.round((cur+lg)*100)/100)}delete o.opex}
- Object.entries(o||{}).forEach(([k,v])=>{if(k!=='capex'&&$(k))$(k).value=v});CAPEX=Array.isArray(o&&o.capex)?o.capex.map(c=>({y:c&&c.y!=null?String(c.y):'',a:c&&c.a!=null?String(c.a):''})):[];capexRender()}
-function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');CAPEX=[];capexRender()}
+ Object.entries(o||{}).forEach(([k,v])=>{if(k!=='capex'&&k!=='rtoin'&&$(k))$(k).value=v});$('rtoin').checked=!(o&&(o.rtoin==='0'||o.rtoin===0||o.rtoin===false));CAPEX=Array.isArray(o&&o.capex)?o.capex.map(c=>({y:c&&c.y!=null?String(c.y):'',a:c&&c.a!=null?String(c.a):''})):[];capexRender()}
+function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');$('rtoin').checked=true;CAPEX=[];capexRender()}
 function isDef(k,v){return !v||v===(DEF[k]||'')}
 let currentId=null,lastMetrics={};
 const DEALS_KEY='cfaT_saved';
@@ -213,7 +215,7 @@ function saveDeals(a){localStorage.setItem(DEALS_KEY,JSON.stringify(a))}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtWhen(iso){try{return new Date(iso).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return iso||''}}
-function substance(){const s=state();return Object.keys(s).some(k=>k!=='y0'&&k!=='g'&&k!=='gm'&&k!=='mgmtm'&&k!=='taxm'&&k!=='vacm'&&k!=='stepy'&&s[k])}
+function substance(){const s=state();return Object.keys(s).some(k=>k!=='y0'&&k!=='g'&&k!=='gm'&&k!=='mgmtm'&&k!=='taxm'&&k!=='vacm'&&k!=='stepy'&&k!=='rtoin'&&s[k])}
 function dealTitle(){return ($('deal').value||$('props').value||'').trim()||'Untitled deal'}
 function autoSaveCurrent(){if(!substance())return null;const rec={id:currentId||uid(),name:dealTitle(),savedAt:new Date().toISOString(),metrics:Object.assign({},lastMetrics),state:state()};const list=loadDeals();const i=list.findIndex(d=>d.id===rec.id);if(i>=0)list[i]=rec;else list.unshift(rec);saveDeals(list);currentId=rec.id;renderDeals();return rec}
 function saveNow(){if(!substance()){toast('Nothing to save yet — add a price, rent, or name first.');return}const rec=autoSaveCurrent();toast('Saved “'+rec.name+'” to Saved Deals.')}
@@ -304,7 +306,7 @@ function calc(){
   const ltl=-gpr*ltlP;
   const gross=gpr+ltl;
   const vac=-vacOf(gross),rentEgi=gross+vac;
-  const rto=rtoFor(y),agi=rentEgi+rto;
+  const rto=rtoFor(y),rtoIn=$('rtoin').checked,agi=rentEgi+(rtoIn?rto:0);
   const gx=expGrowth(y);
   const mgmt=mgmtUsd?n('mgmt')*gx:rentEgi*n('mgmt')/100;
   const opexAll=(exFixed+tax1+ins1)*gx+mgmt;
@@ -315,7 +317,7 @@ function calc(){
   const prevBal=y===1?loan:bal[y-1];
   let ds=prevBal<=0.005?0:((refiOn&&y>=ry)?rds:origPmt(y));
   const cx=-capexFor(y);
-  const cf=noi+ds+cx,eq=price-(bal[y]||0),coc=down?cf/down:null;
+  const cf=noi+ds+cx+(rtoIn?0:rto),eq=price-(bal[y]||0),coc=down?cf/down:null;
   tot+=cf;totP+=-(prin[y]||0);rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gpr,ltl,gross,vac,agi,opex,reimb,rto,taxAmt,ins,noi,ds,cx,prin[y]||0,bal[y]||0,eq,coc,cf,down?tot/down:null,price?noi/price:null,down?tot/down:null,down?(cf-(prin[y]||0))/down:null,down?(tot+totP)/down:null,price?noi/price:null,agi?opexAll/agi:null]);
  }
  const avg=rows.reduce((s,r)=>s+(r[19]||0),0)/15,y1=rows[0];
@@ -331,7 +333,7 @@ function calc(){
  $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);$('o_dp').textContent=P(dp);
  $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
  $('o_dep').textContent=M(annDep);
- {const r1=rows[0],e1=-(r1[8]+r1[11]+r1[12]);$('o_extot').textContent=M(e1);$('o_exratio').textContent=r1[7]?P(e1/r1[7]):'—';
+ {const r1=rows[0],e1=-(r1[8]+r1[11]+r1[12]);$('o_extot').textContent=M(e1);$('o_exratio').textContent=r1[7]?P(e1/r1[7]):'—';$('o_exratio6').textContent=$('o_exratio').textContent;
   $('o_exgrow').textContent=gUsd()?'Flat ($ growth applies to rent)':(n('g')?n('g')+'% / yr':'Flat');}
  $('o_ppu').textContent=tu?M(price/tu):'—';
  const on=ov!=null;
@@ -423,6 +425,7 @@ function boot(){
   h.addEventListener('click',e=>e.stopPropagation());th.appendChild(h);hr.appendChild(th)});
  IDS.forEach(id=>$(id).addEventListener('input',calc));
  IDS.forEach(id=>$(id).addEventListener('change',calc));
+  $('rtoin').addEventListener('change',calc);
  $('noiovX').addEventListener('click',clearNoiOv);
  $('capexAdd').addEventListener('click',()=>{capexSync();CAPEX.push({y:'',a:''});capexRender();const ins=document.querySelectorAll('#capexRows .cxy');if(ins.length)ins[ins.length-1].focus()});
  $('capexRows').addEventListener('input',()=>{capexSync();calc()});
