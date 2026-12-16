@@ -32,6 +32,8 @@ main{max-width:1440px;margin:-52px auto 40px;padding:0 32px}
 .card h3 i{font-style:normal;width:22px;height:22px;border-radius:6px;background:#e8eef8;color:var(--navy2);display:grid;place-items:center;font-size:11px;font-weight:800}
 .card .bd{padding:8px 16px 12px}
 .f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:#334155}
+.f label{cursor:pointer}
+.f.dprow{cursor:pointer}.f.dprow .in,.f.dprow input{cursor:text}
 .f+.f{border-top:1px dashed #eef2f7}
 .in{display:flex;align-items:center;border:1px solid #cbd5e1;border-radius:7px;background:#fff;width:170px;overflow:hidden;transition:.15s}
 .in:focus-within{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(19,49,92,.12)}
@@ -133,8 +135,8 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Start Year<div class="in"><input id="y0" value="2026" inputmode="numeric"></div></div></div></div>
 <div class="card"><h3><i>2</i>Acquisition</h3><div class="bd">
 <div class="f">Purchase Price<div class="in"><span>$</span><input id="price" inputmode="decimal"></div></div>
-<div class="f">Down Payment<div class="in"><span>$</span><input id="down" inputmode="decimal"></div></div>
-<div class="f">Down Payment %<div class="in"><input id="downpct" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
+<div class="f dprow">Down Payment<div class="in"><span>$</span><input id="down" inputmode="decimal" aria-label="Down payment dollars"></div></div>
+<div class="f dprow"><label for="downpct">Down Payment %</label><div class="in"><input id="downpct" inputmode="decimal" autocomplete="off"><span>%</span></div></div>
 <div class="f">Loan Amount<span class="o" id="o_loan"></span></div>
 <div class="f">Cap Rate<span class="o" id="o_cap"></span></div></div></div>
 <div class="card"><h3><i>3</i>Original Loan</h3><div class="bd">
@@ -144,7 +146,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Interest-only period<div class="in"><input id="io" inputmode="numeric" placeholder="0"><span>yrs</span></div></div>
 <div class="f">Term<div class="in"><input id="term" inputmode="decimal"><span>yrs</span></div></div>
 <div class="f">LTV (loan / price)<span class="o" id="o_ltv"></span></div>
-<div class="f">Down Payment %<span class="o" id="o_dp"></span></div></div></div>
+<div class="f dprow"><label for="downpct2">Down Payment %</label><div class="in"><input id="downpct2" inputmode="decimal" autocomplete="off"><span>%</span></div></div></div></div>
 <div class="card"><h3><i>4</i>Refinance Loan</h3><div class="bd">
 <div class="f">Loan Amount (at refi)<span class="o" id="o_rloan"></span></div>
 <div class="f">Interest Rate<div class="in"><input id="rrate" inputmode="decimal"><span>%</span></div></div>
@@ -210,13 +212,30 @@ function capexSync(){CAPEX=[...document.querySelectorAll('#capexRows .cxrow')].m
 function capexRender(){const box=$('capexRows');box.innerHTML=CAPEX.map((c,i)=>'<div class="f cxrow"><div class="cxhd" style="display:none">CapEx</div><div class="in cxin"><span>Yr</span><input class="cxy" inputmode="numeric" value="'+esc(c.y)+'"><span>$</span><input class="cxa" inputmode="decimal" value="'+esc(c.a)+'"><button type="button" class="cxx" title="Remove" aria-label="Remove CapEx">×</button></div></div>').join('')}
 function capexYearAmt(c){const y=parseInt(String(c.y).replace(/[^\d]/g,''),10);const a=parseFloat(String(c.a).replace(/[,$\s]/g,''));return [y,isFinite(a)?a:0]}
 let DPMODE='';
-function syncDown(){const pr=n('price');if(DPMODE==='pct'){const v=$('downpct').value.replace(/[,$%\s]/g,'');if(v!==''&&isFinite(+v)&&pr>0)$('down').value=String(Math.round(pr*(+v)/100*100)/100)}else if(DPMODE==='usd'){const dv=$('down').value.replace(/[,$%\s]/g,'');$('downpct').value=(dv!==''&&isFinite(+dv)&&pr>0)?String(+(+dv/pr*100).toFixed(4)):''}}
-function setDpMode(){const dv=$('downpct').value.replace(/[,$%\s]/g,'');DPMODE=dv!==''?'pct':($('down').value.replace(/[,$%\s]/g,'')!==''?'usd':'')}
+function dpFields(){return ['downpct','downpct2'].map(id=>$(id)).filter(Boolean)}
+function dpRaw(el){return String(el&&el.value||'').replace(/[,$%\s]/g,'')}
+function syncDown(){
+ const pr=n('price'),fields=dpFields();
+ if(DPMODE==='pct'){
+  const src=fields.find(el=>el===document.activeElement)||fields[0];
+  const raw=src?src.value:'',v=dpRaw(src);
+  fields.forEach(el=>{if(el!==src)el.value=raw});
+  if(v!==''&&isFinite(+v)&&pr>0)$('down').value=String(Math.round(pr*(+v)/100*100)/100);
+ }else if(DPMODE==='usd'){
+  const dv=dpRaw($('down'));
+  const pct=(dv!==''&&isFinite(+dv)&&pr>0)?String(+(+dv/pr*100).toFixed(4)):'';
+  fields.forEach(el=>{el.value=pct});
+ }
+}
+function setDpMode(){const dv=dpRaw($('downpct'));DPMODE=dv!==''?'pct':(dpRaw($('down'))!==''?'usd':'');if($('downpct2'))$('downpct2').value=$('downpct').value}
+function onPctEdit(el){DPMODE=dpRaw(el)!==''?'pct':'';dpFields().forEach(o=>{if(o!==el)o.value=el.value});calc()}
+function onPctBlur(){if(dpFields().some(el=>dpRaw(el)!==''))return;if(dpRaw($('down'))==='')return;DPMODE='usd';calc()}
+function selectPct(el){if(DPMODE==='pct')return;setTimeout(()=>{if(document.activeElement===el)el.select()},0)}
 function state(){const o={};if(DPMODE==='pct'&&$('downpct').value.trim()!=='')o.downpct=$('downpct').value.trim();if(!$('rtoin').checked)o.rtoin='0';IDS.forEach(i=>{const v=$(i).value;if(v!==''&&v!==(DEF[i]||''))o[i]=v});capexSync();const cx=CAPEX.filter(c=>String(c.y).trim()!==''||String(c.a).trim()!=='');if(cx.length)o.capex=cx;return o}
 function apply(o){blank();o=Object.assign({},o||{});
  if(o.opex!=null&&String(o.opex).trim()!==''){const lg=parseFloat(String(o.opex).replace(/[,\$\s]/g,''));if(isFinite(lg)&&lg!==0){const cur=parseFloat(String(o.ex_other||'').replace(/[,\$\s]/g,''))||0;o.ex_other=String(Math.round((cur+lg)*100)/100)}delete o.opex}
  Object.entries(o||{}).forEach(([k,v])=>{if(k!=='capex'&&k!=='rtoin'&&$(k))$(k).value=v});setDpMode();$('rtoin').checked=!(o&&(o.rtoin==='0'||o.rtoin===0||o.rtoin===false));CAPEX=Array.isArray(o&&o.capex)?o.capex.map(c=>({y:c&&c.y!=null?String(c.y):'',a:c&&c.a!=null?String(c.a):''})):[];capexRender()}
-function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');$('downpct').value='';DPMODE='';$('rtoin').checked=true;CAPEX=[];capexRender()}
+function blank(){IDS.forEach(i=>$(i).value=DEF[i]||'');$('downpct').value='';if($('downpct2'))$('downpct2').value='';DPMODE='';$('rtoin').checked=true;CAPEX=[];capexRender()}
 function isDef(k,v){return !v||v===(DEF[k]||'')}
 let currentId=null,lastMetrics={};
 const DEALS_KEY='cfaT_saved';
@@ -343,7 +362,7 @@ function calc(){
  $('k_coc').textContent=P(avg);
  showPayback(payback(rows,down),Math.round(n('y0')));
  $('o_loan').textContent=$('o_loan2').textContent=M(loan);
- $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);$('o_dp').textContent=P(dp);
+ $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);
  $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
  $('o_dep').textContent=M(annDep);
  {const r1=rows[0],e1=ov!=null?r1[7]-r1[13]:-(r1[8]+r1[11]+r1[12]);$('o_extot').textContent=M(e1);$('o_exratio').textContent=r1[7]?P(e1/r1[7]):'—';$('o_exratio6').textContent=$('o_exratio').textContent;
@@ -446,7 +465,19 @@ function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').val
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download='CFA_'+($('prep').value||$('deal').value||'blank').replace(/\W+/g,'_')+'.csv';a.click()}
 function boot(){
  $('down').addEventListener('input',()=>{DPMODE='usd'});
- $('downpct').addEventListener('input',()=>{DPMODE=$('downpct').value.replace(/[,$%\s]/g,'')!==''?'pct':'';calc()});
+ dpFields().forEach(el=>{
+  el.addEventListener('input',()=>onPctEdit(el));
+  el.addEventListener('blur',onPctBlur);
+  el.addEventListener('focus',()=>selectPct(el));
+  el.addEventListener('mousedown',e=>{if(DPMODE==='pct'||document.activeElement===el)return;e.preventDefault();el.focus();el.select()});
+  const row=el.closest('.f');
+  if(row&&!row.dataset.dpArm){row.dataset.dpArm='1';row.addEventListener('click',e=>{if(e.target.closest('input,select,button,textarea,a'))return;el.focus()});}
+ });
+ const downRow=$('down').closest('.f');
+ if(downRow)downRow.addEventListener('click',e=>{
+  if(e.target.closest('.in')){if(document.activeElement!==$('down'))$('down').focus();return}
+  $('downpct').focus();
+ });
  const hr=$('t').tHead.rows[0];
  COLS.forEach((c,i)=>{const th=document.createElement('th');th.textContent=c;th.style.position='relative';
   const h=document.createElement('div');h.className='rz';let x0,w0;
