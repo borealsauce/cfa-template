@@ -40,7 +40,7 @@ main{max-width:1440px;margin:-52px auto 40px;padding:0 32px}
 .tg{border:0;border-right:1px solid #e2e8f0;background:#f8fafc;font:500 11.5px Inter,sans-serif;color:var(--mut);padding:0 4px;align-self:stretch;outline:0;cursor:pointer}.in:has(.tg){width:210px}
 .in.t input{text-align:left}
 .o{font-weight:700;font-variant-numeric:tabular-nums;color:var(--navy);min-width:120px;text-align:right}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .charts .card .bd{height:290px;padding:14px}
 .tw{overflow:auto;max-height:620px;background:#fff;border-radius:12px;border:1px solid var(--line)}
 table{border-collapse:separate;border-spacing:0;font-size:12.5px;table-layout:fixed;width:max-content}
@@ -189,7 +189,6 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="sec">Performance</div>
 <div class="charts">
 <div class="card"><h3><i>▮</i>Cash-on-Cash &amp; Returns</h3><div class="bd"><canvas id="c1"></canvas></div></div>
-<div class="card"><h3><i>↗</i>Loan Balance vs. Equity</h3><div class="bd"><canvas id="c2"></canvas></div></div>
 <div class="card" id="rentChartCard"><h3><i>$</i>Lot Rent by Year</h3><div class="bd"><canvas id="c3"></canvas></div></div>
 <div class="card" id="capChartCard"><h3><i>%</i>Annualized Cap Rate</h3><div class="bd"><canvas id="c4"></canvas></div></div>
 </div>
@@ -394,7 +393,7 @@ function charts(price,rows){
  const labels=rows.map(r=>r[0]),opt=(t,s)=>({responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': $'+Math.round(c.parsed.y).toLocaleString()}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',font:{size:11}},title:{display:!!t,text:t||''},stacked:!!s}}});
  const rentVals=rows.map(r=>r[2]||0);
  if(ch1)ch1.destroy();ch1=new Chart($('c1'),{type:'line',data:{labels,datasets:[{label:'Cash-on-Cash',data:rows.map(r=>r[20]==null?null:r[20]*100),borderColor:'#13315c',backgroundColor:'#13315c',tension:.25,pointRadius:3},{label:'In-Place Cap Rate',data:rows.map(r=>price?r[13]/price*100:null),borderColor:'#db2777',backgroundColor:'#db2777',borderDash:[8,3],tension:.25,pointRadius:2},{label:'Total Return',data:rows.map(r=>r[23]==null?null:r[23]*100),borderColor:'#0f7b4a',backgroundColor:'#0f7b4a',borderDash:[6,4],tension:.25,pointRadius:3},{label:'Total ROI (CF + Principal)',data:rows.map(r=>r[24]==null?null:r[24]*100),borderColor:'#7c3aed',backgroundColor:'#7c3aed',tension:.25,pointRadius:3},{label:'Cumulative Total ROI',data:rows.map(r=>r[25]==null?null:r[25]*100),borderColor:'#c05621',backgroundColor:'#c05621',borderDash:[2,3],tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':c.parsed.y.toFixed(2)+'%')}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v.toFixed(1)+'%',font:{size:11}},title:{display:true,text:'%'}}}}});
- if(ch2)ch2.destroy();ch2=new Chart($('c2'),{type:'bar',data:{labels,datasets:[{label:'Loan Balance',data:rows.map(r=>r[18]),backgroundColor:'#94a3b8',stack:'a'},{label:'Equity',data:rows.map(r=>r[19]),backgroundColor:'#0f7b4a',stack:'a'}]},options:opt('Cumulative',true)});
+ if(ch2)ch2.destroy();if($('c2'))ch2=new Chart($('c2'),{type:'bar',data:{labels,datasets:[{label:'Loan Balance',data:rows.map(r=>r[18]),backgroundColor:'#94a3b8',stack:'a'},{label:'Equity',data:rows.map(r=>r[19]),backgroundColor:'#0f7b4a',stack:'a'}]},options:opt('Cumulative',true)});
  if(ch3)ch3.destroy();ch3=new Chart($('c3'),{type:'line',data:{labels,datasets:[{label:'Lot Rent / mo',data:rentVals,borderColor:'#c9a227',backgroundColor:'rgba(201,162,39,.18)',fill:true,tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': $'+(c.parsed.y==null?0:c.parsed.y).toLocaleString(undefined,{maximumFractionDigits:2})}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>'$'+v,font:{size:11}}}}}});
 
  if(ch4)ch4.destroy();ch4=new Chart($('c4'),{type:'line',data:{labels,datasets:[{label:'Annualized Cap Rate (NOI ÷ price)',data:rows.map(r=>price?r[13]/price*100:null),borderColor:'#13315c',backgroundColor:'rgba(19,49,92,.15)',fill:true,tension:.25,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.parsed.y==null?'—':c.parsed.y.toFixed(2)+'%')}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{ticks:{callback:v=>v.toFixed(1)+'%',font:{size:11}},title:{display:true,text:'%'}}}}});
