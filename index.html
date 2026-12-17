@@ -24,7 +24,12 @@ main{max-width:1440px;margin:-52px auto 40px;padding:0 32px}
 .kpi .v.neg{color:var(--neg)}
 .kpi .pbsub{margin-top:4px;text-transform:none;letter-spacing:0}
 .kpi .v.pbsm{font-size:17px}
-#k_pb{white-space:nowrap}
+#k_pb,#k_pby{white-space:nowrap}
+#t tbody tr.payback td{background:#e5f6ec}
+#t tbody tr.payback:hover td{background:#d4f0df}
+#t .pbbadge{display:inline-block;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#0f7b4a;background:#fff;border:1px solid #9ed4b4;border-radius:999px;padding:0 5px;line-height:1.55;vertical-align:1px}
+.pbnote{display:none;margin:8px 2px 0;font-size:12px;font-weight:600;color:#8a5a00}
+.pbnote.on{display:block}
 .sec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--navy2);font-weight:700;margin:26px 0 10px;display:flex;align-items:center;gap:10px}.sec:after{content:"";flex:1;height:1px;background:var(--line)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .card{background:#fff;border-radius:12px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04);overflow:hidden}
@@ -80,7 +85,7 @@ footer{text-align:center;color:var(--mut);font-size:11.5px;padding:10px 0 30px}
 @media(max-width:700px){.top{padding:18px 16px 64px}main{padding:0 14px}.charts{grid-template-columns:1fr}.in{width:140px}}
 @media print{@page{size:landscape;margin:10mm}body{background:#fff;font-size:11px}.actions,.hint,.noprint{display:none!important}
 .top{padding:12px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{margin:10px auto;padding:0}
-.kpi,.card,th,tr.total td,.logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none}.card,.kpis,.charts{break-inside:avoid}
+.kpi,.card,th,tr.total td,tr.payback td,.pbbadge,.logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none}.card,.kpis,.charts{break-inside:avoid}
 .tw{max-height:none;overflow:visible}th{position:static}.in{border:0}.in span{background:none}.ph{display:block}}
 body.pdfcap .actions,body.pdfcap .noprint,body.pdfcap .toast,body.pdfcap .hint{display:none!important}
 body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
@@ -110,6 +115,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="kpi"><div class="l">Yr-1 Cash Flow</div><div class="v" id="k_cf">$0</div></div>
 <div class="kpi"><div class="l">Avg Cash-on-Cash</div><div class="v" id="k_coc">0.00%</div></div>
 <div class="kpi" id="kpi_pb"><div class="l">Payback Period</div><div class="v" id="k_pb">—</div><div class="l pbsub" id="k_pbsub"></div></div>
+<div class="kpi" id="kpi_pby"><div class="l">Payback Year</div><div class="v" id="k_pby">—</div><div class="l pbsub" id="k_pbysub">CF + principal</div></div>
 </div>
 <div class="sec noprint" id="dealsSec">Saved Deals</div>
 <div class="card noprint" id="dealsCard" style="margin-bottom:22px">
@@ -194,6 +200,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 </div>
 <div class="sec">15-Year Projection</div>
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
+<p class="pbnote" id="pbNote">Payback not reached in projection</p>
 <p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Uncheck “Include RTO in NOI” to count RTO in cash flow only. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v4</footer>
@@ -268,6 +275,21 @@ function showPayback(pb,y0){
  v.textContent=parts.join(' ');
  s.textContent='≈ '+pb.t.toFixed(2)+' years · '+(y0+pb.y-1);
 }
+function cfPrinPaybackIdx(rows){
+ const down=n('down'),ic=COLS.indexOf('Cumulative CF + Principal ($)');
+ if(!(down>0)||ic<0)return -1;
+ for(let i=0;i<rows.length;i++)if(Math.round(rows[i][ic])>=Math.round(down))return i;
+ return -1;
+}
+function showCfPrinPayback(idx,rows){
+ const v=$('k_pby'),s=$('k_pbysub'),note=$('pbNote');
+ v.classList.remove('pbsm');
+ if(!(n('down')>0)){v.textContent='—';s.textContent='CF + principal vs down payment';note.classList.remove('on');return}
+ if(idx<0){v.textContent='Not reached';v.classList.add('pbsm');s.textContent='CF + principal vs down payment';note.classList.add('on');return}
+ v.textContent=String(rows[idx][0]);
+ s.textContent='Year '+rows[idx][1]+' · CF + principal';
+ note.classList.remove('on');
+}
 const EXIDS=['ex_admin','ex_payroll','ex_prof','ex_legal','ex_acct','ex_adv','ex_office','ex_phone','ex_soft','ex_bank','ex_lic','ex_travel','ex_water','ex_elec','ex_gas','ex_trash','ex_util','ex_rm','ex_land','ex_pest','ex_tree','ex_road','ex_snow','ex_sec','ex_turn','ex_poh','ex_bad','ex_other'];
 function expGrowth(y){return gUsd()?1:Math.pow(1+n('g')/100,y-1)}
 function calc(){
@@ -308,7 +330,7 @@ function calc(){
   prin[y]=pr;bal[y]=prev+pr;
  }
  const vacOf=gross=>$('vacm').value==='units'?(tu?n('vac')/tu*gross:0):gross*n('vac')/100;
- let p=n('p1'),tot=0,totP=0;
+ let p=n('p1'),tot=0,totP=0,cumCfPrin=0;
  const rows=[],noiCalc=[];let cumN=0;
  for(let y=1;y<=15;y++){
   if(!useRent&&y>1)p=gUsd()?p+n('g'):p*(1+n('g')/100);
@@ -330,7 +352,7 @@ function calc(){
   const cx=-capexFor(y);
   const cf=noi+ds+cx+(rtoIn?0:rto),eq=price-(bal[y]||0),coc=down?cf/down:null;
   cumN+=noi;
-  tot+=cf;totP+=-(prin[y]||0);rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gpr,ltl,gross,vac,agi,opex,reimb,rto,taxAmt,ins,noi,cumN,ds,cx,prin[y]||0,bal[y]||0,eq,coc,cf,tot,down?tot/down:null,down?(cf-(prin[y]||0))/down:null,down?(tot+totP)/down:null,price?noi/price:null,agi?opexAll/agi:null]);
+  tot+=cf;totP+=-(prin[y]||0);const cfPrin=cf-(prin[y]||0);cumCfPrin+=cfPrin;rows.push([n('y0')+y-1,y,useRent||r0?lrent:null,gpr,ltl,gross,vac,agi,opex,reimb,rto,taxAmt,ins,noi,cumN,ds,cx,prin[y]||0,bal[y]||0,eq,coc,cf,tot,down?tot/down:null,down?(cf-(prin[y]||0))/down:null,down?(tot+totP)/down:null,price?noi/price:null,agi?opexAll/agi:null,cfPrin,cumCfPrin]);
   if(ov!=null)rows[rows.length-1][27]=agi?(agi-noi)/agi:null;
  }
  const avg=rows.reduce((s,r)=>s+(r[20]||0),0)/15,y1=rows[0];
@@ -342,6 +364,7 @@ function calc(){
  const cf1=y1?y1[19]:0;$('k_cf').textContent=M(cf1);$('k_cf').classList.toggle('neg',cf1<0);
  $('k_coc').textContent=P(avg);
  showPayback(payback(rows,down),Math.round(n('y0')));
+ const pbIdx=cfPrinPaybackIdx(rows);showCfPrinPayback(pbIdx,rows);
  $('o_loan').textContent=$('o_loan2').textContent=M(loan);
  $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);$('o_dp').textContent=P(dp);
  $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
@@ -356,15 +379,15 @@ function calc(){
   $('k_noicalc').textContent=M(noiCalc[0]||0);$('k_noicalc').style.display=on?'':'none';
   $('noiUsedRow').style.display=on?'':'none';$('o_noiused').textContent=M(y1?y1[13]:0);
  const name=$('deal').value;$('hdeal').textContent=name?'  ·  '+name:'';
- render(rows);charts(price,rows);saveDraft();
+ render(rows,pbIdx);charts(price,rows);saveDraft();
 }
-const COLS=['Year','Yr #','Lot Rent / mo','Gross Potential Rent','Loss to Lease','Gross Income (In-Place)','Vacancy','Eff. Gross','OpEx','OpEx Reimb.','RTO Income','Property Tax','Insurance','NOI','Cumulative NOI','Debt Service','CapEx','Principal','Loan Balance','Equity','Cash-on-Cash','Annual CF','Cumulative CF','Total Return','Total ROI (CF + Principal)','Cumulative Total ROI','In-Place Cap Rate','Expense Ratio'];
+const COLS=['Year','Yr #','Lot Rent / mo','Gross Potential Rent','Loss to Lease','Gross Income (In-Place)','Vacancy','Eff. Gross','OpEx','OpEx Reimb.','RTO Income','Property Tax','Insurance','NOI','Cumulative NOI','Debt Service','CapEx','Principal','Loan Balance','Equity','Cash-on-Cash','Annual CF','Cumulative CF','Total Return','Total ROI (CF + Principal)','Cumulative Total ROI','In-Place Cap Rate','Expense Ratio','CF + Principal ($)','Cumulative CF + Principal ($)'];
 const PCT=new Set([20,23,24,25,26,27]);
 function cell(v,k){if(v==null||v==='')return '';if(k<2)return v;if(k===2)return '$'+(Math.round(v*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});if(PCT.has(k))return P(v);return M(v)}
 function migrateColOrders(){try{const pre='colord:'+location.pathname+':',cur=pre+COLS.slice().sort().join('|');if(localStorage.getItem(cur))return;let best=null,bestN=-1;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||k.indexOf(pre)!==0||k===cur)continue;let o;try{o=JSON.parse(localStorage.getItem(k))}catch(e){continue}if(!Array.isArray(o))continue;o=o.map(l=>l==='Gross Income'?'Gross Income (In-Place)':l);const kept=o.filter(l=>COLS.includes(l));if(kept.length>bestN&&kept.length>=Math.min(o.length,COLS.length)-0&&kept.length){best=kept;bestN=kept.length}}
-if(best){COLS.forEach(l=>{if(!best.includes(l)){const ai=l==='Cumulative CF'?best.indexOf('Annual CF'):(l==='Cumulative NOI'?best.indexOf('NOI'):-1);if(ai>=0)best.splice(ai+1,0,l);else best.push(l)}});localStorage.setItem(cur,JSON.stringify(best))}}catch(e){}}
+if(best){COLS.forEach(l=>{if(!best.includes(l)){const anchor=l==='Cumulative CF'?'Annual CF':(l==='Cumulative NOI'?'NOI':(l==='CF + Principal ($)'?'Total ROI (CF + Principal)':(l==='Cumulative CF + Principal ($)'?(best.includes('CF + Principal ($)')?'CF + Principal ($)':'Total ROI (CF + Principal)'):'')));const ai=anchor?best.indexOf(anchor):-1;if(ai>=0)best.splice(ai+1,0,l);else best.push(l)}});localStorage.setItem(cur,JSON.stringify(best))}}catch(e){}}
 migrateColOrders();
-const DEFORD=['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cumulative NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','Vacancy','Eff. Gross','In-Place Cap Rate'].concat(COLS.filter(l=>!['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cumulative NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','Vacancy','Eff. Gross','In-Place Cap Rate'].includes(l)));
+const DEFORD=['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cumulative NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','CF + Principal ($)','Cumulative CF + Principal ($)','Vacancy','Eff. Gross','In-Place Cap Rate'].concat(COLS.filter(l=>!['Year','Yr #','Lot Rent / mo','Gross Income (In-Place)','NOI','Cumulative NOI','Cash-on-Cash','Total Return','Total ROI (CF + Principal)','CF + Principal ($)','Cumulative CF + Principal ($)','Vacancy','Eff. Gross','In-Place Cap Rate'].includes(l)));
 function colKey(){return 'colord:'+location.pathname+':'+COLS.slice().sort().join('|')}
 function applyDefaultOrder(){try{const k=colKey();let o=null;try{o=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
  if(Array.isArray(o)&&o.length===COLS.length&&o.every((l,i)=>l===COLS[i])){o=DEFORD.slice();localStorage.setItem(k,JSON.stringify(o))}
@@ -382,10 +405,12 @@ function fitCols(){const hr=$('t').tHead.rows[0];if(!hr)return;const saved=loadW
  m.remove()}
 function colLabel(th){const c=th.cloneNode(true);c.querySelectorAll('.srt-ar,.rz').forEach(x=>x.remove());return c.textContent.trim()}
 function colOrder(){const hr=$('t').tHead&&$('t').tHead.rows[0];if(!hr||hr.cells.length!==COLS.length)return COLS.map((_,k)=>k);const labs=[...hr.cells].map(th=>th.dataset.ck||colLabel(th));const o=labs.map(l=>COLS.indexOf(l));return o.every(k=>k>=0)&&new Set(o).size===COLS.length?o:COLS.map((_,k)=>k)}
-function render(rows){
+function render(rows,pbIdx){
+ const iCum=COLS.indexOf('Cumulative CF + Principal ($)');
  const tot=rows.reduce((a,r)=>r.map((v,i)=>i<2?a[i]:(a[i]||0)+v),[]),avg=tot.map((v,i)=>i<2?v:v/15);
  tot[0]='TOTAL';tot[1]='';tot[2]='';avg[0]='AVG / YR';avg[1]='';avg[2]='';tot[22]=rows.length?rows[rows.length-1][22]:null;tot[23]=rows.length?rows[rows.length-1][23]:null;tot[25]=rows.length?rows[rows.length-1][25]:null;avg[22]=null;tot[14]=rows.length?rows[rows.length-1][14]:null;avg[14]=null;
- const body=[...rows,tot,avg].map((r,i)=>'<tr class="'+(i>=15?'total':'')+'">'+colOrder().map(k=>'<td data-col="'+k+'" class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+'</td>').join('')+'</tr>').join('');
+ if(iCum>=0){tot[iCum]=rows.length?rows[rows.length-1][iCum]:null;avg[iCum]=null}
+ const body=[...rows,tot,avg].map((r,i)=>{const pb=i===pbIdx;return '<tr class="'+(i>=15?'total':(pb?'payback':''))+'">'+colOrder().map(k=>{const badge=pb&&k===0;return '<td data-col="'+k+'"'+(badge?' data-v="'+r[k]+'"':'')+' class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+(badge?'<span class="pbbadge">Payback</span>':'')+'</td>'}).join('')+'</tr>'}).join('');
  $('t').tBodies[0].innerHTML=body;fitCols();
 }
 let ch1,ch2,ch3,ch4;
@@ -438,7 +463,7 @@ async function savePdf(){
 }
 const EXCSV=[['ex_admin','Administrative'],['mgmt','Management'],['ex_payroll','Payroll'],['ex_prof','Professional Fees'],['ex_legal','Legal'],['ex_acct','Accounting'],['ex_adv','Advertising / Marketing'],['ex_office','Office & Supplies'],['ex_phone','Phone / Internet'],['ex_soft','Software'],['ex_bank','Bank & Merchant Fees'],['ex_lic','Licenses, Permits & Dues'],['ex_travel','Travel'],['tax','Real Estate / Property Tax'],['ins','Insurance'],['ex_water','Water & Sewer'],['ex_elec','Electric (common area)'],['ex_gas','Gas'],['ex_trash','Trash'],['ex_util','Utilities (other)'],['ex_rm','Repairs & Maintenance'],['ex_land','Landscaping'],['ex_pest','Pest Control'],['ex_tree','Tree Trimming'],['ex_road','Road / Paving Maintenance'],['ex_snow','Snow Removal'],['ex_sec','Security'],['ex_turn','Turnover / Make-Ready'],['ex_poh','Park-Owned Home Expenses'],['ex_bad','Bad Debt / Collections'],['ex_res','Capital Reserves (per pad / yr)'],['ex_other','Other']];
 function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').value],['Prepared For',$('prep').value],['Purchase Price',$('price').value],['Down Payment',$('down').value],['Down Payment %',$('downpct').value],[]];
- const th=[...$('t').tHead.rows[0].cells].map(c=>c.textContent),body=[...$('t').tBodies[0].rows].map(r=>[...r.cells].map(c=>c.textContent));
+ const th=[...$('t').tHead.rows[0].cells].map(c=>c.textContent),body=[...$('t').tBodies[0].rows].map(r=>[...r.cells].map(c=>{const x=c.cloneNode(true);x.querySelectorAll('.pbbadge').forEach(n=>n.remove());return x.textContent}));
  rows.push([],['Operating Expenses (Itemized), Year-1 Annual $'],['Loss to Lease %',$('ltl').value]);
  EXCSV.forEach(([id,lab])=>{let v=$(id).value;if(id==='tax'&&$('taxm').value==='pct'&&v!=='')v=v+'% of price';if(id==='ins'&&$('insm').value==='pad'&&v!=='')v=String(Math.round(n('ins')*n('units')*100)/100);if(id==='mgmt')v=v===''?'':v+($('mgmtm').value==='pct'?'% of EGI':'');rows.push([id==='ex_other'&&$('otherlbl').value.trim()?'Other: '+$('otherlbl').value.trim():lab,v])});
  rows.push(['Total Expenses (yr-1)',$('o_extot').textContent],['Expense Ratio (of EGI)',$('o_exratio').textContent]);
