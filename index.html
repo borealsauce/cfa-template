@@ -24,10 +24,19 @@ main{max-width:1440px;margin:-52px auto 40px;padding:0 32px}
 .kpi .v.neg{color:var(--neg)}
 .kpi .pbsub{margin-top:4px;text-transform:none;letter-spacing:0}
 .kpi .v.pbsm{font-size:17px}
-#k_pb,#k_pby{white-space:nowrap}
+#k_pb,#k_pby,#k_ppy{white-space:nowrap}
 #t tbody tr.payback td{background:#e5f6ec}
 #t tbody tr.payback:hover td{background:#d4f0df}
+#t tbody tr.payoff td{background:#e7f0fb}
+#t tbody tr.payoff:hover td{background:#d5e5f8}
+#t tbody tr.payback.payoff td{background:#e7f0fb}
+#t tbody tr.payback.payoff:hover td{background:#d5e5f8}
+#t tbody tr.payback.payoff td[data-col="0"]{background:linear-gradient(90deg,#e5f6ec 0%,#e7f0fb 72%)}
+#t tbody tr.payback.payoff:hover td[data-col="0"]{background:linear-gradient(90deg,#d4f0df 0%,#d5e5f8 72%)}
+#t .msbadges{display:inline-flex;align-items:center;gap:4px;margin-left:6px;vertical-align:1px}
 #t .pbbadge{display:inline-block;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#0f7b4a;background:#fff;border:1px solid #9ed4b4;border-radius:999px;padding:0 5px;line-height:1.55;vertical-align:1px}
+#t .msbadges .pbbadge{margin-left:0}
+#t .pobadge{color:#1e4e8c;border-color:#a8c4e6}
 .pbnote{display:none;margin:8px 2px 0;font-size:12px;font-weight:600;color:#8a5a00}
 .pbnote.on{display:block}
 .sec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--navy2);font-weight:700;margin:26px 0 10px;display:flex;align-items:center;gap:10px}.sec:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -87,7 +96,7 @@ footer{text-align:center;color:var(--mut);font-size:11.5px;padding:10px 0 30px}
 @media(max-width:700px){.top{padding:18px 16px 64px}main{padding:0 14px}.charts{grid-template-columns:1fr}.in{width:140px}}
 @media print{@page{size:landscape;margin:10mm}body{background:#fff;font-size:11px}.actions,.hint,.noprint{display:none!important}
 .top{padding:12px 16px;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{margin:10px auto;padding:0}
-.kpi,.card,th,tr.total td,tr.payback td,.pbbadge,.logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none}.card,.kpis,.charts{break-inside:avoid}
+.kpi,.card,th,tr.total td,tr.payback td,tr.payoff td,.pbbadge,.logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-shadow:none}.card,.kpis,.charts{break-inside:avoid}
 .tw{max-height:none;overflow:visible}th{position:static}.in{border:0}.in span{background:none}.ph{display:block}}
 body.pdfcap .actions,body.pdfcap .noprint,body.pdfcap .toast,body.pdfcap .hint{display:none!important}
 body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
@@ -117,7 +126,8 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="kpi"><div class="l">Yr-1 Cash Flow</div><div class="v" id="k_cf">$0</div></div>
 <div class="kpi"><div class="l">Avg Cash-on-Cash</div><div class="v" id="k_coc">0.00%</div></div>
 <div class="kpi" id="kpi_pb"><div class="l">Payback Period</div><div class="v" id="k_pb">—</div><div class="l pbsub" id="k_pbsub"></div></div>
-<div class="kpi" id="kpi_pby"><div class="l">Payback Year</div><div class="v" id="k_pby">—</div><div class="l pbsub" id="k_pbysub">CF + principal</div></div>
+<div class="kpi" id="kpi_pby"><div class="l">Deposit Payback</div><div class="v" id="k_pby">—</div><div class="l pbsub" id="k_pbysub">Deposit · CF + principal</div></div>
+<div class="kpi" id="kpi_ppy"><div class="l">Price Payoff Year</div><div class="v" id="k_ppy">—</div><div class="l pbsub" id="k_ppysub">Purchase price · CF + principal</div></div>
 </div>
 <div class="sec noprint" id="dealsSec">Saved Deals</div>
 <div class="card noprint" id="dealsCard" style="margin-bottom:22px">
@@ -202,7 +212,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 </div>
 <div class="sec">15-Year Projection</div>
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
-<p class="pbnote" id="pbNote">Payback not reached in projection</p>
+<p class="pbnote" id="pbNote">Deposit payback not reached in projection</p>
 <p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Uncheck “Include RTO in NOI” to count RTO in cash flow only. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v4</footer>
@@ -294,20 +304,30 @@ function showPayback(pb,y0){
  v.textContent=parts.join(' ');
  s.textContent='≈ '+pb.t.toFixed(2)+' years · '+(y0+pb.y-1);
 }
-function cfPrinPaybackIdx(rows){
- const down=n('down'),ic=COLS.indexOf('Cumulative CF + Principal ($)');
- if(!(down>0)||ic<0)return -1;
- for(let i=0;i<rows.length;i++)if(Math.round(rows[i][ic])>=Math.round(down))return i;
+function cfPrinCrossIdx(rows,target){
+ const ic=COLS.indexOf('Cumulative CF + Principal ($)');
+ if(!(target>0)||ic<0)return -1;
+ for(let i=0;i<rows.length;i++)if(Math.round(rows[i][ic])>=Math.round(target))return i;
  return -1;
 }
+function cfPrinPaybackIdx(rows){return cfPrinCrossIdx(rows,n('down'))}
+function cfPrinPriceIdx(rows){return cfPrinCrossIdx(rows,n('price'))}
 function showCfPrinPayback(idx,rows){
  const v=$('k_pby'),s=$('k_pbysub'),note=$('pbNote');
  v.classList.remove('pbsm');
- if(!(n('down')>0)){v.textContent='—';s.textContent='CF + principal vs down payment';note.classList.remove('on');return}
- if(idx<0){v.textContent='Not reached';v.classList.add('pbsm');s.textContent='CF + principal vs down payment';note.classList.add('on');return}
+ s.textContent='Deposit · CF + principal';
+ if(!(n('down')>0)){v.textContent='—';note.classList.remove('on');return}
+ if(idx<0){v.textContent='Not reached';v.classList.add('pbsm');note.classList.add('on');return}
  v.textContent=String(rows[idx][0]);
- s.textContent='Year '+rows[idx][1]+' · CF + principal';
  note.classList.remove('on');
+}
+function showPricePayoff(idx,rows){
+ const v=$('k_ppy'),s=$('k_ppysub');
+ v.classList.remove('pbsm');
+ s.textContent='Purchase price · CF + principal';
+ if(!(n('price')>0)){v.textContent='—';return}
+ if(idx<0){v.textContent='Not reached';v.classList.add('pbsm');return}
+ v.textContent=String(rows[idx][0]);
 }
 const EXIDS=['ex_admin','ex_payroll','ex_prof','ex_legal','ex_acct','ex_adv','ex_office','ex_phone','ex_soft','ex_bank','ex_lic','ex_travel','ex_water','ex_elec','ex_gas','ex_trash','ex_util','ex_rm','ex_land','ex_pest','ex_tree','ex_road','ex_snow','ex_sec','ex_turn','ex_poh','ex_bad','ex_other'];
 function expGrowth(y){return gUsd()?1:Math.pow(1+n('g')/100,y-1)}
@@ -383,7 +403,7 @@ function calc(){
  const cf1=y1?y1[19]:0;$('k_cf').textContent=M(cf1);$('k_cf').classList.toggle('neg',cf1<0);
  $('k_coc').textContent=P(avg);
  showPayback(payback(rows,down),Math.round(n('y0')));
- const pbIdx=cfPrinPaybackIdx(rows);showCfPrinPayback(pbIdx,rows);
+ const pbIdx=cfPrinPaybackIdx(rows),poIdx=cfPrinPriceIdx(rows);showCfPrinPayback(pbIdx,rows);showPricePayoff(poIdx,rows);
  $('o_loan').textContent=$('o_loan2').textContent=M(loan);
  $('o_cap').textContent=P(cap);$('o_ltv').textContent=P(ltv);
  $('o_rloan').textContent=refiOn?M(rloan):'—';$('o_rltv').textContent=(refiOn&&price)?P(rloan/price):'—';
@@ -398,7 +418,7 @@ function calc(){
   $('k_noicalc').textContent=M(noiCalc[0]||0);$('k_noicalc').style.display=on?'':'none';
   $('noiUsedRow').style.display=on?'':'none';$('o_noiused').textContent=M(y1?y1[13]:0);
  const name=$('deal').value;$('hdeal').textContent=name?'  ·  '+name:'';
- render(rows,pbIdx);charts(price,rows);saveDraft();
+ render(rows,pbIdx,poIdx);charts(price,rows);saveDraft();
 }
 const COLS=['Year','Yr #','Lot Rent / mo','Gross Potential Rent','Loss to Lease','Gross Income (In-Place)','Vacancy','Eff. Gross','OpEx','OpEx Reimb.','RTO Income','Property Tax','Insurance','NOI','Cumulative NOI','Debt Service','CapEx','Principal','Loan Balance','Equity','Cash-on-Cash','Annual CF','Cumulative CF','Total Return','Total ROI (CF + Principal)','Cumulative Total ROI','In-Place Cap Rate','Expense Ratio','CF + Principal ($)','Cumulative CF + Principal ($)'];
 const PCT=new Set([20,23,24,25,26,27]);
@@ -424,12 +444,20 @@ function fitCols(){const hr=$('t').tHead.rows[0];if(!hr)return;const saved=loadW
  m.remove()}
 function colLabel(th){const c=th.cloneNode(true);c.querySelectorAll('.srt-ar,.rz').forEach(x=>x.remove());return c.textContent.trim()}
 function colOrder(){const hr=$('t').tHead&&$('t').tHead.rows[0];if(!hr||hr.cells.length!==COLS.length)return COLS.map((_,k)=>k);const labs=[...hr.cells].map(th=>th.dataset.ck||colLabel(th));const o=labs.map(l=>COLS.indexOf(l));return o.every(k=>k>=0)&&new Set(o).size===COLS.length?o:COLS.map((_,k)=>k)}
-function render(rows,pbIdx){
+function render(rows,pbIdx,poIdx){
  const iCum=COLS.indexOf('Cumulative CF + Principal ($)');
  const tot=rows.reduce((a,r)=>r.map((v,i)=>i<2?a[i]:(a[i]||0)+v),[]),avg=tot.map((v,i)=>i<2?v:v/15);
  tot[0]='TOTAL';tot[1]='';tot[2]='';avg[0]='AVG / YR';avg[1]='';avg[2]='';tot[22]=rows.length?rows[rows.length-1][22]:null;tot[23]=rows.length?rows[rows.length-1][23]:null;tot[25]=rows.length?rows[rows.length-1][25]:null;avg[22]=null;tot[14]=rows.length?rows[rows.length-1][14]:null;avg[14]=null;
  if(iCum>=0){tot[iCum]=rows.length?rows[rows.length-1][iCum]:null;avg[iCum]=null}
- const body=[...rows,tot,avg].map((r,i)=>{const pb=i===pbIdx;return '<tr class="'+(i>=15?'total':(pb?'payback':''))+'">'+colOrder().map(k=>{const badge=pb&&k===0;return '<td data-col="'+k+'"'+(badge?' data-v="'+r[k]+'"':'')+' class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+(badge?'<span class="pbbadge">Payback</span>':'')+'</td>'}).join('')+'</tr>'}).join('');
+ const body=[...rows,tot,avg].map((r,i)=>{
+  const pb=i===pbIdx,po=i===poIdx;
+  const cls=i>=15?'total':((pb?'payback':'')+(po?(pb?' ':'')+'payoff':''));
+  return '<tr class="'+cls+'">'+colOrder().map(k=>{
+   const marks=(k===0?((pb?'<span class="pbbadge">Deposit Payback</span>':'')+(po?'<span class="pbbadge pobadge">Price Payoff</span>':'')):'');
+   const badges=marks?'<span class="msbadges">'+marks+'</span>':'';
+   return '<td data-col="'+k+'"'+(badges?' data-v="'+r[k]+'"':'')+' class="'+(r[k]<0?'neg':'')+'">'+cell(r[k],k)+badges+'</td>';
+  }).join('')+'</tr>';
+ }).join('');
  $('t').tBodies[0].innerHTML=body;fitCols();
 }
 let ch1,ch2,ch3,ch4;
