@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>CFA — Cash Flow Analysis | Underwriting Model</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -147,6 +148,8 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">Prepared For<div class="in t"><input id="prep" type="text" placeholder="Client / investor"></div></div>
 <div class="f">Property<div class="in t"><input id="props" type="text" placeholder="Name / address"></div></div>
 <div class="f"># of Units<div class="in"><input id="units" inputmode="decimal"><span>units</span></div></div>
+<div class="f">Empty Pads<div class="in"><input id="empty" inputmode="decimal" placeholder="0" title="Additional pads not included in # of Units"><span>pads</span></div></div>
+<div class="f">Pads to Fill / Year<div class="in"><input id="fill" inputmode="decimal" placeholder="0" title="How many empty pads lease up each year. Pads filled during a year count as half a pad that year."><span>pads/yr</span></div></div>
 <div class="f">Price Per Unit<span class="o" id="o_ppu"></span></div>
 <div class="f">Start Year<div class="in"><input id="y0" value="2026" inputmode="numeric"></div></div></div></div>
 <div class="card"><h3><i>2</i>Acquisition</h3><div class="bd">
@@ -195,7 +198,7 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="f">RTO Income (annual $)<div class="in"><span>$</span><input id="rto" inputmode="decimal"><span>/yr</span></div></div>
 <div class="f">RTO Years Remaining<div class="in"><input id="rtoyrs" inputmode="decimal"><span>yrs</span></div></div>
 <div class="f"><label for="rtoin" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="rtoin" checked style="width:16px;height:16px;accent-color:var(--navy2);margin:0"> Include RTO in NOI</label></div>
-<p class="hint" style="margin:8px 0 4px">Starting lot rent lives here. If rent and # of units (Section 1) are both filled, Year-1 gross is units × rent × 12. The $ increase is added to monthly rent through the year you enter (e.g. $450 + $25 for 5 years → $550 in year 5), then Annual Growth % applies after that. Leave rent blank to type Year-1 Gross Income and grow it by the % only.</p>
+<p class="hint" style="margin:8px 0 4px">Starting lot rent lives here. If rent and # of units (Section 1) are both filled, Year-1 gross is units × rent × 12. Empty pads in Section 1 are not part of that unit count; they add this same lot rent as they fill. The $ increase is added to monthly rent through the year you enter (e.g. $450 + $25 for 5 years → $550 in year 5), then Annual Growth % applies after that. Leave rent blank to type Year-1 Gross Income and grow it by the % only.</p>
 </div></div>
 <div class="card" id="capexCard"><h3><i>8</i>CapEx</h3><div class="bd">
 <div id="capexRows"></div>
@@ -213,12 +216,12 @@ body.pdfcap .tw{max-height:none;overflow:visible}body.pdfcap th{position:static}
 <div class="sec">15-Year Projection</div>
 <div class="tw"><table id="t"><thead><tr></tr></thead><tbody></tbody></table></div>
 <p class="pbnote" id="pbNote">Deposit payback not reached in projection</p>
-<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Uncheck “Include RTO in NOI” to count RTO in cash flow only. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
+<p class="hint">If starting lot rent and units are set, gross income is units × that year's lot rent × 12. Empty pads fill at Pads to Fill / Year starting in year 1 (half a pad-year in the year filled, then full; never more than Empty Pads) and earn that year's lot rent, running through vacancy, loss to lease, per-pad expenses, NOI, and cash flow. Leave either input blank or 0 and the model is unchanged. The $ per-unit increase applies through the year entered in Section 7, then the annual growth %; if the $ increase is blank, rent grows by the % from year 2. Vacancy is % of gross or vacant ÷ total units × gross; Opex, property tax (% of price or flat $) and insurance grow each year by Annual Growth % (flat if growth is $/lot/yr). RTO income is added for its years remaining (partial final year pro-rated), with no vacancy, loss to lease, growth or management %. Uncheck “Include RTO in NOI” to count RTO in cash flow only. Interest-only years (Section 3) pay interest only, then the original amortizing payment until the original loan term ends, when refinance terms begin the following year (Section 4, using the prior year-end balance); with no refinance rate, the original loan continues. Equity = purchase price − year-end loan balance. Price per unit is purchase price ÷ # of units. Click a header to sort; drag a header edge to resize.</p>
 </main>
 <div class="toast" id="toast"></div><footer>Cash Flow Analysis · For underwriting purposes only · Figures are estimates · Build 2026-12-08 v4</footer>
 <script>
 const $=id=>document.getElementById(id);
-const IDS=['ltl','mgmtm','mgmt','otherlbl','ex_admin','ex_payroll','ex_prof','ex_legal','ex_acct','ex_adv','ex_office','ex_phone','ex_soft','ex_bank','ex_lic','ex_travel','ex_water','ex_elec','ex_gas','ex_trash','ex_util','ex_rm','ex_land','ex_pest','ex_tree','ex_road','ex_snow','ex_sec','ex_turn','ex_poh','ex_bad','ex_res','ex_other','gm','deal','prep','props','y0','price','down','rate','amort','term','io','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','insm','ins','vacm','vac','units','opex','reimb','noiov','p1','g','rent0','rentstep','stepy','rto','rtoyrs'];
+const IDS=['ltl','mgmtm','mgmt','otherlbl','ex_admin','ex_payroll','ex_prof','ex_legal','ex_acct','ex_adv','ex_office','ex_phone','ex_soft','ex_bank','ex_lic','ex_travel','ex_water','ex_elec','ex_gas','ex_trash','ex_util','ex_rm','ex_land','ex_pest','ex_tree','ex_road','ex_snow','ex_sec','ex_turn','ex_poh','ex_bad','ex_res','ex_other','gm','deal','prep','props','y0','price','down','rate','amort','term','io','rrate','ramort','rterm','impr','dbasis','xbasis','xdbasis','life','taxm','tax','insm','ins','vacm','vac','units','empty','fill','opex','reimb','noiov','p1','g','rent0','rentstep','stepy','rto','rtoyrs'];
 const DEF={mgmtm:'pct',gm:'pct',y0:'2026',g:'1',taxm:'pct',insm:'usd',vacm:'pct',stepy:'5'};
 const M=n=>n==null||!isFinite(n)?'—':(n<0?'-':'')+'$'+Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:0});
 const P=n=>!isFinite(n)?'—':(n*100).toFixed(2)+'%';
@@ -275,6 +278,22 @@ function importDeals(ev){const f=ev.target.files&&ev.target.files[0];ev.target.v
 function gUsd(){return !!$('gm')&&$('gm').value==='usd'}
 function growRent(base,k){return gUsd()?base+n('g')*k:base*Math.pow(1+n('g')/100,k)}
 function lotRentY(y){const r0=n('rent0'),step=n('rentstep'),stepy=Math.max(1,Math.round(n('stepy')||5));if(!r0)return 0;if(step>0){if(y<=stepy)return r0+step*(y-1);return growRent(r0+step*(stepy-1),y-stepy)}return growRent(r0,y-1)}
+function infillEff(y){
+ const empty=Math.max(0,n('empty')),rate=Math.max(0,n('fill'));
+ if(!(empty>0)||!(rate>0)||!(y>0))return 0;
+ const prev=Math.min(empty,rate*(y-1));
+ const newly=Math.min(rate,Math.max(0,empty-prev));
+ return prev+0.5*newly;
+}
+function infillExtraNoi(eff,lrent,gx){
+ if(!(eff>0)||!(lrent>0))return {gpr:0,res:0,ins:0,noi:0};
+ const gpr=eff*lrent*12,ltlP=Math.min(Math.max(n('ltl'),0),100)/100,gross=gpr*(1-ltlP),tu=n('units');
+ const vacRate=$('vacm').value==='units'?(tu?n('vac')/tu:0):n('vac')/100;
+ const egi=gross*(1-vacRate);
+ const mgmt=$('mgmtm').value==='usd'?0:egi*n('mgmt')/100;
+ const res=n('ex_res')*eff*gx,ins=$('insm').value==='pad'?n('ins')*eff*gx:0;
+ return {gpr:gpr,res:res,ins:ins,noi:egi-mgmt-res-ins};
+}
 function effectiveRefiYear(){const filled=id=>$(id).value.replace(/[,$%\s]/g,'')!=='';const end=Math.max(Math.round(n('term')),Math.max(0,Math.floor(n('io')||0)));return end>0?end+1:0}
 function noiOv(){const v=$('noiov').value.replace(/[,$%\s]/g,'');if(v===''||!isFinite(+v))return null;return +v}
 function noiGrowth(y){
@@ -338,7 +357,7 @@ function calc(){
  const io=Math.max(0,Math.floor(n('io')||0));
  const tax1=($('taxm').value==='pct'?(price*n('tax')/100):n('tax'));
  const tu=n('units'),ins1=($('insm').value==='pad'?n('ins')*tu:n('ins')),reimb=n('reimb');
- const r0=n('rent0'),useRent=r0>0&&tu>0,gpr1=useRent?tu*r0*12:n('p1');
+ const r0=n('rent0'),useRent=r0>0&&tu>0,y1inf=infillExtraNoi(infillEff(1),r0,1),gpr1=(useRent?tu*r0*12:n('p1'))+y1inf.gpr;
  const ltlP=Math.min(Math.max(n('ltl'),0),100)/100,gi1=gpr1*(1-ltlP);
  const exFixed=EXIDS.reduce((a,id)=>a+n(id),0)+n('opex')+n('ex_res')*tu;
  const mgmtUsd=$('mgmtm').value==='usd';
@@ -374,18 +393,19 @@ function calc(){
  for(let y=1;y<=15;y++){
   if(!useRent&&y>1)p=gUsd()?p+n('g'):p*(1+n('g')/100);
   const lrent=lotRentY(y);
-  const gpr=useRent?tu*lrent*12:p;
+  const gx=expGrowth(y);
+  const inf=infillExtraNoi(infillEff(y),lrent,gx);
+  const gpr=(useRent?tu*lrent*12:p)+inf.gpr;
   const ltl=-gpr*ltlP;
   const gross=gpr+ltl;
   const vac=-vacOf(gross),rentEgi=gross+vac;
   const rto=rtoFor(y),rtoIn=$('rtoin').checked,agi=rentEgi+(rtoIn?rto:0);
-  const gx=expGrowth(y);
   const mgmt=mgmtUsd?n('mgmt')*gx:rentEgi*n('mgmt')/100;
-  const opexAll=(exFixed+tax1+ins1)*gx+mgmt;
-  const opex=-(exFixed*gx+mgmt),taxAmt=-tax1*gx,ins=-ins1*gx;
+  const opexAll=(exFixed+tax1+ins1)*gx+mgmt+inf.res+inf.ins;
+  const opex=-(exFixed*gx+mgmt+inf.res),taxAmt=-tax1*gx,ins=-(ins1*gx+inf.ins);
   let noi=agi+opex+reimb+taxAmt+ins;
   noiCalc.push(noi);
-  if(ov!=null)noi=ov*noiGrowth(y)+(rtoIn?rto:0);
+  if(ov!=null)noi=ov*noiGrowth(y)+(rtoIn?rto:0)+inf.noi;
   const prevBal=y===1?loan:bal[y-1];
   let ds=prevBal<=0.005?0:((refiOn&&y>=ry)?rds:origPmt(y));
   const cx=-capexFor(y);
@@ -509,7 +529,7 @@ async function savePdf(){
  finally{document.body.classList.remove('pdfcap')}
 }
 const EXCSV=[['ex_admin','Administrative'],['mgmt','Management'],['ex_payroll','Payroll'],['ex_prof','Professional Fees'],['ex_legal','Legal'],['ex_acct','Accounting'],['ex_adv','Advertising / Marketing'],['ex_office','Office & Supplies'],['ex_phone','Phone / Internet'],['ex_soft','Software'],['ex_bank','Bank & Merchant Fees'],['ex_lic','Licenses, Permits & Dues'],['ex_travel','Travel'],['tax','Real Estate / Property Tax'],['ins','Insurance'],['ex_water','Water & Sewer'],['ex_elec','Electric (common area)'],['ex_gas','Gas'],['ex_trash','Trash'],['ex_util','Utilities (other)'],['ex_rm','Repairs & Maintenance'],['ex_land','Landscaping'],['ex_pest','Pest Control'],['ex_tree','Tree Trimming'],['ex_road','Road / Paving Maintenance'],['ex_snow','Snow Removal'],['ex_sec','Security'],['ex_turn','Turnover / Make-Ready'],['ex_poh','Park-Owned Home Expenses'],['ex_bad','Bad Debt / Collections'],['ex_res','Capital Reserves (per pad / yr)'],['ex_other','Other']];
-function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').value],['Prepared For',$('prep').value],['Purchase Price',$('price').value],['Down Payment',$('down').value],['Down Payment %',$('downpct').value],[]];
+function dlCSV(){calc();const rows=[['Cash Flow Analysis'],['Deal',$('deal').value],['Prepared For',$('prep').value],['Purchase Price',$('price').value],['Down Payment',$('down').value],['Down Payment %',$('downpct').value],['# of Units',$('units').value],['Empty Pads',$('empty').value],['Pads to Fill / Year',$('fill').value],[]];
  const th=[...$('t').tHead.rows[0].cells].map(c=>c.textContent),body=[...$('t').tBodies[0].rows].map(r=>[...r.cells].map(c=>{const x=c.cloneNode(true);x.querySelectorAll('.pbbadge').forEach(n=>n.remove());return x.textContent}));
  rows.push([],['Operating Expenses (Itemized), Year-1 Annual $'],['Loss to Lease %',$('ltl').value]);
  EXCSV.forEach(([id,lab])=>{let v=$(id).value;if(id==='tax'&&$('taxm').value==='pct'&&v!=='')v=v+'% of price';if(id==='ins'&&$('insm').value==='pad'&&v!=='')v=String(Math.round(n('ins')*n('units')*100)/100);if(id==='mgmt')v=v===''?'':v+($('mgmtm').value==='pct'?'% of EGI':'');rows.push([id==='ex_other'&&$('otherlbl').value.trim()?'Other: '+$('otherlbl').value.trim():lab,v])});
